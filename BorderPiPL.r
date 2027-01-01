@@ -44,9 +44,11 @@ resource 'PiPL' (16000) {
         /* [7] */
         AE_Effect_Spec_Version { PF_PLUG_IN_VERSION, PF_PLUG_IN_SUBVERS },
         /* [8] */
-        // PF_VERSION(1, 0, 0, PF_Stage_DEVELOP, 2) = 0x01000002
+        // PF_VERSION(1, 0, 0, PF_Stage_DEVELOP, 2) expands to 0x00080002:
+        // the AE SDK packs major at bit 19 (1 << 19 = 0x80000) and the build
+        // number in the low bits, NOT as hex-concatenated 0x01000002.
         // Rez compiler cannot expand C macros, use literal value
-        AE_Effect_Version { 0x01000002 },
+        AE_Effect_Version { 0x00080002 } /* PF_VERSION(1, 0, 0, PF_Stage_DEVELOP, 2) */,
         /* [9] */
         AE_Effect_Info_Flags {
             0
