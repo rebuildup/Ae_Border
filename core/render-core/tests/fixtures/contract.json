@@ -1,0 +1,74 @@
+{
+  "comment": "Hand-extracted render-core contract (source: Border.cpp/ParamsSetup, BorderPiPL.r, Win/Border.vcxproj, Mac/Border.xcodeproj at baseline bc13272). The runtime half of this contract is regenerated from the unmodified legacy kernel by `make -C ref contract` (verify/golden/contract-ref.json) and compared field-by-field in contract.rs.",
+  "product": "Border",
+  "pipl": {
+    "name": "Border",
+    "category": "361do_plugins",
+    "match_name": "361do Border",
+    "effect_version": 524290,
+    "effect_version_hex": "0x00080002",
+    "global_out_flags": "0x02000640",
+    "global_out_flags_2": "0x08000080",
+    "support_url": "https://github.com/rebuildup/Ae_Border",
+    "code_win64_x86": "EffectMain",
+    "code_mac_intel64": "EffectMain",
+    "code_mac_arm64": "EffectMain"
+  },
+  "register": {
+    "register_name": "Border",
+    "match_name": "361do Border",
+    "category": "361do_plugins",
+    "reserved_info": 0,
+    "entry_point": "EffectMain",
+    "support_url": "https://github.com/rebuildup/Ae_Border"
+  },
+  "global_setup": {
+    "my_version": 524290,
+    "out_flags": "0x02000640",
+    "out_flags2": "0x08000080"
+  },
+  "num_params": 6,
+  "param_disk_ids": { "thickness": 1, "color": 2, "threshold": 3, "direction": 4, "show_line_only": 5 },
+  "dispatch": {
+    "about": 0,
+    "global_setup": 0,
+    "params_setup": 0,
+    "frame_setup": 0,
+    "render": 0,
+    "smart_pre_render": 1004,
+    "smart_render": 1004,
+    "smart_reject_status": "PF_Err_UNRECOGNIZED_PARAM_TYPE"
+  },
+  "depths": {
+    "b8": "BGRA u8x4 premultiplied",
+    "b16": "BGRA u16x4 premultiplied (AE 0..32768 scale)",
+    "b32": "no legacy path (legacy PF_WORLD_IS_DEEP misreads 32bpp worlds as PF_Pixel16 — existing defect, separate issue); Rust core implements a float path with no golden baseline"
+  },
+  "kernel": {
+    "direction_both": 1,
+    "direction_inside": 2,
+    "direction_outside": 3,
+    "threshold_auto_value": 128,
+    "thickness_knee_low": 10.0,
+    "thickness_knee_high": 100.0,
+    "thickness_sqrt_coeff": 40.0,
+    "byte_to_char16": "b * 32768 / 255 (integer arithmetic)"
+  },
+  "params": [
+    { "index": 1, "macro": "PF_ADD_FLOAT_SLIDERX", "type": "float_slider", "name": "Stroke Width",
+      "token_arg": "PF_Precision_TENTHS",
+      "args": [0, 2000, 0, 100, 2, 2, 0, 0, 1],
+      "arg_note": "positional as called; see docs/spec/render-core-contract.md for the position map (arg9 = disk id 1)" },
+    { "index": 2, "macro": "PF_ADD_COLOR", "type": "color", "name": "Color",
+      "args": [255, 0, 0, 2], "arg_note": "default red=255,g=0,b=0; arg4 = disk id 2" },
+    { "index": 3, "macro": "PF_ADD_SLIDER", "type": "slider", "name": "Threshold",
+      "args": [0, 255, 0, 255, 0, 3],
+      "arg_note": "valid 0..255, slider 0..255, default 0 (=auto), disk id 3 (BORDER_THRESHOLD_DFLT=1 exists in Border.h but is NOT passed to the macro — registered default is 0)" },
+    { "index": 4, "macro": "PF_ADD_POPUP", "type": "popup", "name": "Direction",
+      "str_arg": "Both Directions|Inside|Outside", "args": [3, 1, 4],
+      "arg_note": "3 options, default 1 (Both), disk id 4" },
+    { "index": 5, "macro": "PF_ADD_CHECKBOX", "type": "checkbox", "name": "Show Line Only",
+      "str_arg": "Show line only", "args": [0, 0, 5],
+      "arg_note": "default FALSE, flags 0, disk id 5" }
+  ]
+}

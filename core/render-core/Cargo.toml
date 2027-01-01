@@ -1,0 +1,29 @@
+[package]
+name = "render-core"
+description = "Border render kernel: AE-independent port of the legacy Border.cpp render path"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+
+[dev-dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+
+[[bench]]
+name = "kernel"
+harness = false
+
+[dev-dependencies.criterion]
+version = "0.5"
+default-features = false
+features = ["cargo_bench_support"]
+
+[dev-dependencies.render-ffi]
+path = "../render-ffi"
+
+[dev-dependencies.refsys]
+path = "../refsys"

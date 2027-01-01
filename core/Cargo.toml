@@ -1,0 +1,17 @@
+[workspace]
+resolver = "2"
+members = ["render-core", "render-ffi", "refsys"]
+
+[workspace.package]
+version = "1.0.0"
+edition = "2021"
+license = "MIT"
+
+[profile.release]
+# Reference-quality codegen for benches; matches the ref harness (-O2, no
+# fast-math, baseline x86-64 SSE2) so float semantics are comparable.
+opt-level = 3
+debug = false
+
+[profile.bench]
+opt-level = 3
