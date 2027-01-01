@@ -397,3 +397,6 @@ FodyWeavers.xsd
 /ref/*.o
 /ref/ref_harness
 /ref/libborder_ref.a
+
+# aexlo compare-driver build artifacts (see verify/aexlo/README.md)
+/verify/aexlo/target/
