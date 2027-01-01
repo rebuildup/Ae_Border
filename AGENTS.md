@@ -9,7 +9,7 @@
 ## 正本 (source of truth)
 
 - 正本は GitHub（rebuildup/Ae_Border）。released state = 既定ブランチ `master`。
-- active release branch: `release-1-1-0`（現行version 1.0.0.2 の次のminor = 1.1.0。命名根拠は `docs/adr/0001-aude-skills-adoption.md`）。
+- active release branch: `release-1-1-0`（target version 1.1.0 = 現行version 1.0.0.2 の次のminor。命名根拠は `docs/adr/0001-aude-skills-adoption.md`）。
 - 仕様・決定・障害・検証証跡は Issue/PR に残す。製品版の恒久文書は `docs/spec/` と `docs/adr/`。
 
 ## bootstrap

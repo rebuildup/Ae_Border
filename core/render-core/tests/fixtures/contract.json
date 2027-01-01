@@ -5,8 +5,8 @@
     "name": "Border",
     "category": "361do_plugins",
     "match_name": "361do Border",
-    "effect_version": 524290,
-    "effect_version_hex": "0x00080002",
+    "effect_version": 557057,
+    "effect_version_hex": "0x00088001",
     "global_out_flags": "0x02000640",
     "global_out_flags_2": "0x08000080",
     "support_url": "https://github.com/rebuildup/Ae_Border",
@@ -23,7 +23,7 @@
     "support_url": "https://github.com/rebuildup/Ae_Border"
   },
   "global_setup": {
-    "my_version": 524290,
+    "my_version": 557057,
     "out_flags": "0x02000640",
     "out_flags2": "0x08000080"
   },

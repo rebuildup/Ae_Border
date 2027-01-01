@@ -18,7 +18,7 @@ Issue #4（描画コア刷新）における、変更前の契約の固定記録
 | Match name | `361do Border` | 同上 |
 | Category | `361do_plugins` | 同上 |
 | Entry point | `EffectMain`（CodeWin64X86 / CodeMacIntel64 / CodeMacARM64） | `BorderPiPL.r` |
-| AE_Effect_Version | `0x00080002` = `PF_VERSION(1, 0, 0, PF_Stage_DEVELOP, 2)` | `BorderPiPL.r`（literal。GlobalSetup `my_version` と一致をテスト固定） |
+| AE_Effect_Version | `0x00088001` = `PF_VERSION(1, 1, 0, PF_Stage_DEVELOP, 1)`（1.1.0 release bump。旧値 `0x00080002` = 1.0.0.2） | `BorderPiPL.r`（literal。GlobalSetup `my_version` と一致をテスト固定） |
 | Global OutFlags | `0x02000640`（DEEP_COLOR_AWARE \| PIX_INDEPENDENT \| USE_OUTPUT_EXTENT \| I_EXPAND_BUFFER） | `BorderPiPL.r` / `GlobalSetup` |
 | Global OutFlags2 | `0x08000080`（SUPPORTS_THREADED_RENDERING \| REVEALS_ZERO_ALPHA） | 同上 |
 | Support URL | `https://github.com/rebuildup/Ae_Border` | 同上 |

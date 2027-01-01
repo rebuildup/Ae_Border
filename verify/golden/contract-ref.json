@@ -5,7 +5,7 @@
   "category": "361do_plugins",
   "entry_point": "EffectMain",
   "support_url": "https://github.com/rebuildup/Ae_Border",
-  "effect_version": 524290,
+  "effect_version": 557057,
   "out_flags": "0x02000640",
   "out_flags2": "0x08000080",
   "num_params": 6,
