@@ -386,3 +386,8 @@ FodyWeavers.xsd
 /.claude/skills/system-quality
 /.claude/skills/writing-discipline
 # skills:end
+
+# XcodeGen generated files and local SDK path
+/Border.xcodeproj/
+/build/
+/.env.local
