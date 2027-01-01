@@ -21,11 +21,11 @@ pub use params::{Direction, RenderParams};
 /// Channel depth of a buffer.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Depth {
-    /// BGRA u8x4, premultiplied, alpha 0..255.
+    /// Logical 4ch premultiplied, AE native ARGB order (u8x4), alpha 0..255.
     B8,
-    /// BGRA u16x4, premultiplied, AE 0..32768 channel scale.
+    /// Logical 4ch premultiplied, AE native ARGB order (u16x4), 0..32768 channel scale.
     B16,
-    /// BGRA f32x4, premultiplied, 0..1 float channels.
+    /// Logical 4ch premultiplied, AE native ARGB order (f32x4), 0..1 float channels.
     B32,
 }
 

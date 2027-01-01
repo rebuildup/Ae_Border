@@ -49,9 +49,15 @@ Issue #4（描画コア刷新）における、変更前の契約の固定記録
 ## 3. 対応深度と描画経路
 
 - **深度**: `PF_OutFlag_DEEP_COLOR_AWARE`。旧カーネルは `PF_WORLD_IS_DEEP` のみで分岐
-  するため、8bpp = `PF_Pixel8`（BGRA u8x4）、**16bpp・32bpp とも** `PF_Pixel16`
-  （BGRA u16x4, 0..32768）として解釈する。32bpp 専用経路は旧実装に存在しない
+  するため、8bpp = `PF_Pixel8`（u8x4）、**16bpp・32bpp とも** `PF_Pixel16`
+  （u16x4, 0..32768）として解釈する。32bpp 専用経路は旧実装に存在しない
   （既存不具合。§7 を参照）。
+- **チャネル順（横断裁定・2027-01-01）**: 深度のチャネル指定は「論理4ch
+  premultiplied」であり、物理メモリ順は **AE ネイティブ**（`PF_Pixel` =
+  `{alpha, red, green, blue}` = **ARGB順**）をそのまま渡す。swizzle禁止・
+  bit互換。ref harness の stub も `PF_Pixel` を ARGB 順で定義し、Rust core も
+  alpha を先頭チャネルとして読み書きする（golden は旧実装出力との byte 比較で
+  順序の誤りを検出する）。
 - **描画経路**: `PF_Cmd_FRAME_SETUP`（出力拡張サイズ計算）→ `PF_Cmd_RENDER`。
   `PF_Cmd_SMART_PRE_RENDER` / `PF_Cmd_SMART_RENDER` は `EffectMain` が
   `PF_Err_UNRECOGNIZED_PARAM_TYPE` で拒否する（SmartFX 非対応。到達不能コード）。
@@ -88,6 +94,17 @@ Issue #4（描画コア刷新）における、変更前の契約の固定記録
   ホスト層で解決して `AcBorderParams.threads` で渡す。結果はスレッド数に依存しない
   （golden で 1 スレッドと多スレッドの一致を検証）。
 
+### 4.1 浮動小数契約（横断裁定・2027-01-01）
+
+- ref harness（旧実装の参照ビルド）は **`-ffp-contract=off` 固定**でビルドする
+  （`ref/Makefile`、`core/refsys/build.rs`）。GCC の FMA 縮約既定はプラットフォーム
+  で異なり、旧カーネル自身の浮動小数出力が縮約の有無で変化し得る（横断で
+  sep_color のCI実証あり）。非縮約を**参照契約**とする。
+- したがって、プラットフォーム横断の bit 一致は**旧実装の性質として保証外**。
+  本リポジトリの golden は「同一ビルド条件（Linux x86_64, g++ -O2
+  -ffp-contract=off, SSE2 ベースライン）での byte 一致」を契約とし、CI
+  （core.yml）も同一条件で再生成・検証する。
+
 ## 5. C ABI（`RenderFFI.h` / `core/render-ffi`）
 
 ```
@@ -96,8 +113,9 @@ int border_render_frame(const AcBorderParams* params,
 ```
 
 - `AcGeometry {width:u32, height:u32, row_bytes:size_t}`、
-  `AcBuffer {ptr:u8*, geom, depth:u8}`。depth 8=BGRA u8x4, 16=BGRA u16x4(0..32768),
-  32=BGRA f32x4。行 padding（row_bytes > 幅×px）は書き込まない。
+  `AcBuffer {ptr:u8*, geom, depth:u8}`。depth 8=u8x4, 16=u16x4(0..32768),
+  32=f32x4。いずれも論理4ch premultiplied・**AE ネイティブ ARGB 物理順**
+  （alpha が先頭）。行 padding（row_bytes > 幅×px）は書き込まない。
 - 検査: null / 幅高さ0 / stride不足 / 未対応深度 / 深度不一致 / 非整列
   （16bpp 2バイト, 32bpp 4バイト） / 入出力別名 / オーバーフロー。panic は
   catch_unwind で捕捉し `AcStatus_Panic`。グローバル可変状態なし。

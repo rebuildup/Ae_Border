@@ -22,24 +22,26 @@ fn make_input(w: usize, h: usize, kind: &str) -> Vec<u8> {
     match kind {
         "light" => {
             // 1px vertical line, opaque, colored.
+            // AE native ARGB order: alpha first.
             let x = w / 2;
             for y in 0..h {
                 let o = y * w * px + x * px;
-                buf[o] = 30;
-                buf[o + 1] = 120;
-                buf[o + 2] = 200;
-                buf[o + 3] = 255;
+                buf[o] = 255;
+                buf[o + 1] = 200;
+                buf[o + 2] = 120;
+                buf[o + 3] = 30;
             }
         }
         "heavy" => {
             // Fully opaque frame with color variation (whole-frame ROI).
+            // AE native ARGB order: alpha first.
             for y in 0..h {
                 for x in 0..w {
                     let o = (y * w + x) * px;
-                    buf[o] = (x % 256) as u8;
-                    buf[o + 1] = (y % 256) as u8;
-                    buf[o + 2] = ((x + y) % 256) as u8;
-                    buf[o + 3] = 255;
+                    buf[o] = 255;
+                    buf[o + 1] = (x % 256) as u8;
+                    buf[o + 2] = (y % 256) as u8;
+                    buf[o + 3] = ((x + y) % 256) as u8;
                 }
             }
         }

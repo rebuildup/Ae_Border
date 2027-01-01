@@ -8,12 +8,15 @@
 # Golden values must be generated with the kernel default (single-threaded);
 # do not set BORDER_THREADS when running `make golden`.
 #
-# Float-semantics note: -O2 without -ffast-math / -ffp-contract keeps every
-# FP expression on the SSE2 baseline (no FMA contraction), which is what the
-# golden equality with the Rust core relies on. Do not add -march=native here.
+# Float-semantics note (SUPERVISION cross-product ruling): the reference
+# contract is NO FMA contraction, pinned with -ffp-contract=off (GCC's default
+# differs per platform; the old kernel's own FP output can change with
+# contraction). Cross-platform bit-equality of the OLD implementation is
+# explicitly NOT guaranteed — golden equality is defined under this exact
+# build configuration. Do not add -march=native here.
 
 CXX ?= g++
-CXXFLAGS ?= -std=c++17 -O2 -Wall -Wextra -Wno-unused-variable \
+CXXFLAGS ?= -std=c++17 -O2 -ffp-contract=off -Wall -Wextra -Wno-unused-variable \
             -Wno-unused-but-set-variable -Wno-unused-function
 ROOT := ..
 GOLDEN_DIR ?= $(ROOT)/verify/golden

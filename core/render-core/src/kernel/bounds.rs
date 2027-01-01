@@ -44,7 +44,7 @@ pub fn solid_bounds(
                 for y in y0..y1 {
                     let row = &data[y as usize * row_bytes..];
                     for x in 0..w {
-                        let a = row[x as usize * px + 3];
+                        let a = row[x as usize * px];
                         if a > thr {
                             min_x = min_x.min(x);
                             min_y = min_y.min(y);
@@ -59,7 +59,7 @@ pub fn solid_bounds(
                 for y in y0..y1 {
                     let row = &data[y as usize * row_bytes..];
                     for x in 0..w {
-                        let o = x as usize * px + 6;
+                        let o = x as usize * px;
                         let a = u16::from_ne_bytes([row[o], row[o + 1]]);
                         if a > thr {
                             min_x = min_x.min(x);

@@ -36,8 +36,8 @@ pub struct AcGeometry {
 pub struct AcBuffer {
     pub ptr: *mut u8,
     pub geom: AcGeometry,
-    /// 8: BGRA u8x4 (premultiplied), 16: BGRA u16x4 (AE 0..32768 scale),
-    /// 32: BGRA f32x4.
+    /// Logical 4ch premultiplied, AE native ARGB memory order (alpha first):
+    /// 8 = u8x4, 16 = u16x4 (AE 0..32768 scale), 32 = f32x4.
     pub depth: u8,
 }
 
@@ -65,7 +65,7 @@ pub enum AcStatus {
 pub struct AcBorderParams {
     /// Raw Stroke Width slider value (`A_FpLong` in the legacy kernel).
     pub thickness: f64,
-    /// PF_Pixel8 color param (BGRA; alpha ignored by the kernel).
+    /// PF_Pixel8 color param channels (alpha ignored by the kernel).
     pub color_b: u8,
     pub color_g: u8,
     pub color_r: u8,

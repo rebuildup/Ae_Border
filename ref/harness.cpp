@@ -258,24 +258,25 @@ static std::vector<uint8_t> BuildInputRaw(const CaseSpec& c, int depth)
             int r, g, b;
             GeneratePixel(c.gen, x, y, c.width, c.height, &a, &r, &g, &b);
             float af = a / 255.0f;
+            /* AE native order: alpha, red, green, blue (premultiplied). */
             uint8_t* p = row + (size_t)x * px;
             if (depth == 8) {
-                p[0] = (uint8_t)(b * af + 0.5f);
-                p[1] = (uint8_t)(g * af + 0.5f);
-                p[2] = (uint8_t)(r * af + 0.5f);
-                p[3] = (uint8_t)(a + 0.5f);
+                p[0] = (uint8_t)(a + 0.5f);
+                p[1] = (uint8_t)(r * af + 0.5f);
+                p[2] = (uint8_t)(g * af + 0.5f);
+                p[3] = (uint8_t)(b * af + 0.5f);
             } else if (depth == 16) {
                 uint16_t* q = (uint16_t*)p;
-                q[0] = (uint16_t)floorf((float)b * af * 32768.0f / 255.0f + 0.5f);
-                q[1] = (uint16_t)floorf((float)g * af * 32768.0f / 255.0f + 0.5f);
-                q[2] = (uint16_t)floorf((float)r * af * 32768.0f / 255.0f + 0.5f);
-                q[3] = (uint16_t)floorf(a * 32768.0f / 255.0f + 0.5f);
+                q[0] = (uint16_t)floorf(a * 32768.0f / 255.0f + 0.5f);
+                q[1] = (uint16_t)floorf((float)r * af * 32768.0f / 255.0f + 0.5f);
+                q[2] = (uint16_t)floorf((float)g * af * 32768.0f / 255.0f + 0.5f);
+                q[3] = (uint16_t)floorf((float)b * af * 32768.0f / 255.0f + 0.5f);
             } else {
                 float* q = (float*)p;
-                q[0] = (float)b * af / 255.0f;
-                q[1] = (float)g * af / 255.0f;
-                q[2] = (float)r * af / 255.0f;
-                q[3] = af;
+                q[0] = af;
+                q[1] = (float)r * af / 255.0f;
+                q[2] = (float)g * af / 255.0f;
+                q[3] = (float)b * af / 255.0f;
             }
         }
     }
@@ -648,9 +649,12 @@ static void DumpGolden(const char* outDir)
     std::string manifest;
     manifest += "{\n";
     manifest += "  \"product\": \"Border\",\n";
-    manifest += "  \"pixel_formats\": {\"8\": \"BGRA u8x4 premultiplied\", "
-                "\"16\": \"BGRA u16x4 premultiplied (0..32768)\", "
-                "\"32\": \"BGRA f32x4 premultiplied (0..1)\"},\n";
+    manifest += "  \"pixel_formats\": {\"8\": \"logical 4ch premultiplied, "
+                "AE native ARGB (u8x4)\", "
+                "\"16\": \"logical 4ch premultiplied, AE native ARGB "
+                "(u16x4, 0..32768)\", "
+                "\"32\": \"logical 4ch premultiplied, AE native ARGB "
+                "(f32x4, 0..1)\"},\n";
     manifest += "  \"policy\": {\"depth8\": \"exact match (byte-for-byte)\", "
                 "\"depth16\": \"exact match (byte-for-byte)\", "
                 "\"depth32\": \"NOT_COMPARABLE: old kernel has no 32bpp path "

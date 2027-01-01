@@ -40,9 +40,9 @@
     "smart_reject_status": "PF_Err_UNRECOGNIZED_PARAM_TYPE"
   },
   "depths": {
-    "b8": "BGRA u8x4 premultiplied",
-    "b16": "BGRA u16x4 premultiplied (AE 0..32768 scale)",
-    "b32": "no legacy path (legacy PF_WORLD_IS_DEEP misreads 32bpp worlds as PF_Pixel16 — existing defect, separate issue); Rust core implements a float path with no golden baseline"
+    "b8": "logical 4ch premultiplied, AE native ARGB (u8x4)",
+    "b16": "logical 4ch premultiplied, AE native ARGB (u16x4, 0..32768)",
+    "b32": "no legacy path: legacy PF_WORLD_IS_DEEP misreads 32bpp worlds as PF_Pixel16 (existing defect, separate issue); the Rust core implements an ARGB f32x4 float path with no golden baseline"
   },
   "kernel": {
     "direction_both": 1,

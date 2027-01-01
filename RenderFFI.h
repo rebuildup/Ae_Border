@@ -6,8 +6,8 @@
       - the Rust FFI crate (core/render-ffi/src/lib.rs, #[repr(C)] mirror),
       - the ref harness (ref/ac_abi.h includes this file).
 
-    Depth codes: 8 = BGRA u8x4 premultiplied, 16 = BGRA u16x4 (AE 0..32768
-    channel scale), 32 = BGRA f32x4 premultiplied.
+    Depth codes (logical 4ch premultiplied, AE native ARGB memory order,
+    alpha first): 8 = u8x4, 16 = u16x4 (AE 0..32768 channel scale), 32 = f32x4.
     Layout is cross-checked at runtime by core/render-ffi/tests/golden_ffi.rs
     (Rust core vs verbatim old kernel, both driven through this ABI).
 */

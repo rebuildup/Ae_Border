@@ -3,7 +3,7 @@
  * Deviations from the real SDK (recorded in ref/ae_stub/README.md):
  * - PF_EffectWorld::width/height use A_long (SDK uses A_short); test cases stay far below 32k.
  * - PF_Cmd / PF_Err enum values are arbitrary distinct constants (only identity is meaningful).
- * - PF_Pixel* field order matches AE host memory layout BGRA (blue first), as in the SDK.
+ * - PF_Pixel* field order is AE native ARGB (alpha first), per the SUPERVISION channel-order ruling.
  */
 #pragma once
 
@@ -65,26 +65,29 @@ typedef struct PF_RationalScale {
     A_long den;
 } PF_RationalScale;
 
-/* AE host memory layout is BGRA; the SDK struct lists the fields in that order. */
+/* AE native pixel layout (SUPERVISION ruling, channel-order): PF_Pixel =
+ * {alpha, red, green, blue} — ARGB field/memory order. Buffers are logically
+ * 4-channel premultiplied; the physical order is AE native (no swizzle,
+ * bit-compatible with real AE worlds). */
 typedef struct PF_Pixel8 {
-    A_u_char blue;
-    A_u_char green;
-    A_u_char red;
     A_u_char alpha;
+    A_u_char red;
+    A_u_char green;
+    A_u_char blue;
 } PF_Pixel8, *PF_Pixel8P, **PF_Pixel8H;
 
 typedef struct PF_Pixel16 {
-    A_u_short blue;
-    A_u_short green;
-    A_u_short red;
     A_u_short alpha;
+    A_u_short red;
+    A_u_short green;
+    A_u_short blue;
 } PF_Pixel16, *PF_Pixel16P, **PF_Pixel16H;
 
 typedef struct PF_Pixel32 {
-    float blue;
-    float green;
-    float red;
     float alpha;
+    float red;
+    float green;
+    float blue;
 } PF_Pixel32, *PF_Pixel32P, **PF_Pixel32H;
 
 typedef enum {

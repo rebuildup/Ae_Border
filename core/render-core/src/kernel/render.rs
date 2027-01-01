@@ -50,17 +50,18 @@ impl AlphaSource for RoiAlpha<'_> {
         }
         let px = self.depth.pixel_size();
         let off = iy as usize * self.row_bytes + ix as usize * px;
+        /* AE native ARGB order: alpha is the first channel. */
         match self.depth {
-            Depth::B8 => self.data[off + 3] as f32 / 255.0_f32,
+            Depth::B8 => self.data[off] as f32 / 255.0_f32,
             Depth::B16 => {
-                let a = u16::from_ne_bytes([self.data[off + 6], self.data[off + 7]]);
+                let a = u16::from_ne_bytes([self.data[off], self.data[off + 1]]);
                 a as f32 / 32768.0_f32
             }
             Depth::B32 => f32::from_ne_bytes([
-                self.data[off + 12],
-                self.data[off + 13],
-                self.data[off + 14],
-                self.data[off + 15],
+                self.data[off],
+                self.data[off + 1],
+                self.data[off + 2],
+                self.data[off + 3],
             ]),
         }
     }
@@ -295,13 +296,13 @@ pub fn render_frame(
                                 0.0,
                                 1.0,
                             );
-                            let dst_alpha_norm = row[off + 3] as f32 / 255.0_f32;
+                            let dst_alpha_norm = row[off] as f32 / 255.0_f32;
                             if show_line_only {
-                                row[off] = color_b8;
-                                row[off + 1] = color_g8;
-                                row[off + 2] = color_r8;
+                                row[off + 1] = color_r8;
+                                row[off + 2] = color_g8;
+                                row[off + 3] = color_b8;
                                 // C (A_u_char) cast: truncation toward zero.
-                                row[off + 3] = (255.0_f32 * stroke_a + 0.5_f32) as u8;
+                                row[off] = (255.0_f32 * stroke_a + 0.5_f32) as u8;
                             } else {
                                 let inv_stroke_a = 1.0 - stroke_a;
                                 let stroke_r = color_r8 as f32 / 255.0_f32;
@@ -309,9 +310,9 @@ pub fn render_frame(
                                 let stroke_b = color_b8 as f32 / 255.0_f32;
                                 let out_a = stroke_a + dst_alpha_norm * inv_stroke_a;
                                 let (out_r, out_g, out_b) = if out_a > COVERAGE_EPSILON {
-                                    let dst_r = row[off + 2] as f32 / 255.0_f32;
-                                    let dst_g = row[off + 1] as f32 / 255.0_f32;
-                                    let dst_b = row[off] as f32 / 255.0_f32;
+                                    let dst_r = row[off + 1] as f32 / 255.0_f32;
+                                    let dst_g = row[off + 2] as f32 / 255.0_f32;
+                                    let dst_b = row[off + 3] as f32 / 255.0_f32;
                                     (
                                         (stroke_r * stroke_a
                                             + dst_r * dst_alpha_norm * inv_stroke_a)
@@ -326,13 +327,13 @@ pub fn render_frame(
                                 } else {
                                     (stroke_r, stroke_g, stroke_b)
                                 };
-                                row[off + 3] =
-                                    (clamp_f32(out_a, 0.0, 1.0) * 255.0_f32 + 0.5_f32) as u8;
-                                row[off + 2] =
-                                    (clamp_f32(out_r, 0.0, 1.0) * 255.0_f32 + 0.5_f32) as u8;
+                                row[off] = (clamp_f32(out_a, 0.0, 1.0) * 255.0_f32 + 0.5_f32) as u8;
                                 row[off + 1] =
+                                    (clamp_f32(out_r, 0.0, 1.0) * 255.0_f32 + 0.5_f32) as u8;
+                                row[off + 2] =
                                     (clamp_f32(out_g, 0.0, 1.0) * 255.0_f32 + 0.5_f32) as u8;
-                                row[off] = (clamp_f32(out_b, 0.0, 1.0) * 255.0_f32 + 0.5_f32) as u8;
+                                row[off + 3] =
+                                    (clamp_f32(out_b, 0.0, 1.0) * 255.0_f32 + 0.5_f32) as u8;
                             }
                         }
                         Depth::B16 => {
@@ -341,13 +342,13 @@ pub fn render_frame(
                             let write16 = |row: &mut [u8], o: usize, v: u16| {
                                 row[o..o + 2].copy_from_slice(&v.to_ne_bytes());
                             };
-                            let dst_alpha = read16(row, off + 6);
+                            let dst_alpha = read16(row, off);
                             let dst_alpha_norm = dst_alpha as f32 / 32768.0_f32;
                             if show_line_only {
-                                write16(row, off, edge_b16);
-                                write16(row, off + 2, edge_g16);
-                                write16(row, off + 4, edge_r16);
-                                write16(row, off + 6, (32768.0_f32 * coverage + 0.5_f32) as u16);
+                                write16(row, off, (32768.0_f32 * coverage + 0.5_f32) as u16);
+                                write16(row, off + 2, edge_r16);
+                                write16(row, off + 4, edge_g16);
+                                write16(row, off + 6, edge_b16);
                             } else {
                                 let stroke_a = coverage;
                                 let inv_stroke_a = 1.0 - stroke_a;
@@ -356,9 +357,9 @@ pub fn render_frame(
                                 let stroke_b = edge_b16 as f32 / 32768.0_f32;
                                 let out_a = stroke_a + dst_alpha_norm * inv_stroke_a;
                                 let (out_r, out_g, out_b) = if out_a > COVERAGE_EPSILON {
-                                    let dst_r = read16(row, off + 4) as f32 / 32768.0_f32;
-                                    let dst_g = read16(row, off + 2) as f32 / 32768.0_f32;
-                                    let dst_b = read16(row, off) as f32 / 32768.0_f32;
+                                    let dst_r = read16(row, off + 2) as f32 / 32768.0_f32;
+                                    let dst_g = read16(row, off + 4) as f32 / 32768.0_f32;
+                                    let dst_b = read16(row, off + 6) as f32 / 32768.0_f32;
                                     (
                                         (stroke_r * stroke_a
                                             + dst_r * dst_alpha_norm * inv_stroke_a)
@@ -375,22 +376,22 @@ pub fn render_frame(
                                 };
                                 write16(
                                     row,
-                                    off + 6,
+                                    off,
                                     (clamp_f32(out_a, 0.0, 1.0) * 32768.0_f32 + 0.5_f32) as u16,
                                 );
                                 write16(
                                     row,
-                                    off + 4,
+                                    off + 2,
                                     (clamp_f32(out_r, 0.0, 1.0) * 32768.0_f32 + 0.5_f32) as u16,
                                 );
                                 write16(
                                     row,
-                                    off + 2,
+                                    off + 4,
                                     (clamp_f32(out_g, 0.0, 1.0) * 32768.0_f32 + 0.5_f32) as u16,
                                 );
                                 write16(
                                     row,
-                                    off,
+                                    off + 6,
                                     (clamp_f32(out_b, 0.0, 1.0) * 32768.0_f32 + 0.5_f32) as u16,
                                 );
                             }
@@ -405,12 +406,12 @@ pub fn render_frame(
                             let write32 = |row: &mut [u8], o: usize, v: f32| {
                                 row[o..o + 4].copy_from_slice(&v.to_ne_bytes());
                             };
-                            let dst_alpha_norm = read32(row, off + 12);
+                            let dst_alpha_norm = read32(row, off);
                             if show_line_only {
-                                write32(row, off, color_b8 as f32 / 255.0_f32);
-                                write32(row, off + 4, color_g8 as f32 / 255.0_f32);
-                                write32(row, off + 8, color_r8 as f32 / 255.0_f32);
-                                write32(row, off + 12, coverage);
+                                write32(row, off, coverage);
+                                write32(row, off + 4, color_r8 as f32 / 255.0_f32);
+                                write32(row, off + 8, color_g8 as f32 / 255.0_f32);
+                                write32(row, off + 12, color_b8 as f32 / 255.0_f32);
                             } else {
                                 let stroke_a = coverage;
                                 let inv_stroke_a = 1.0 - stroke_a;
@@ -419,9 +420,9 @@ pub fn render_frame(
                                 let stroke_b = color_b8 as f32 / 255.0_f32;
                                 let out_a = stroke_a + dst_alpha_norm * inv_stroke_a;
                                 let (out_r, out_g, out_b) = if out_a > COVERAGE_EPSILON {
-                                    let dst_r = read32(row, off + 8);
-                                    let dst_g = read32(row, off + 4);
-                                    let dst_b = read32(row, off);
+                                    let dst_r = read32(row, off + 4);
+                                    let dst_g = read32(row, off + 8);
+                                    let dst_b = read32(row, off + 12);
                                     (
                                         (stroke_r * stroke_a
                                             + dst_r * dst_alpha_norm * inv_stroke_a)
@@ -436,10 +437,10 @@ pub fn render_frame(
                                 } else {
                                     (stroke_r, stroke_g, stroke_b)
                                 };
-                                write32(row, off + 12, clamp_f32(out_a, 0.0, 1.0));
-                                write32(row, off + 8, clamp_f32(out_r, 0.0, 1.0));
-                                write32(row, off + 4, clamp_f32(out_g, 0.0, 1.0));
-                                write32(row, off, clamp_f32(out_b, 0.0, 1.0));
+                                write32(row, off, clamp_f32(out_a, 0.0, 1.0));
+                                write32(row, off + 4, clamp_f32(out_r, 0.0, 1.0));
+                                write32(row, off + 8, clamp_f32(out_g, 0.0, 1.0));
+                                write32(row, off + 12, clamp_f32(out_b, 0.0, 1.0));
                             }
                         }
                     }

@@ -11,8 +11,8 @@ fn rect_input(w: u32, h: u32, stride: usize, depth: Depth, alpha: u8) -> Vec<u8>
             let o = y * stride + x * px;
             v[o..o + px].fill(0);
             match depth {
-                Depth::B8 => v[o + 3] = alpha,
-                Depth::B16 => v[o + 6..o + 8].copy_from_slice(&alpha_u16(alpha).to_ne_bytes()),
+                Depth::B8 => v[o] = alpha,
+                Depth::B16 => v[o..o + 2].copy_from_slice(&alpha_u16(alpha).to_ne_bytes()),
                 Depth::B32 => {
                     v[o + 12..o + 16].copy_from_slice(&(alpha as f32 / 255.0).to_ne_bytes())
                 }
@@ -100,7 +100,7 @@ fn output_smaller_than_input_copies_truncated_span() {
     for y in 0..oh as usize {
         for x in 0..ow as usize {
             let o = (y * ow as usize + x) * 4;
-            assert_eq!(out[o + 3], 255, "copied pixel ({x},{y})");
+            assert_eq!(out[o], 255, "copied pixel ({x},{y})");
         }
     }
 }
@@ -116,10 +116,10 @@ fn one_pixel_input_works() {
         let mut nonzero = 0;
         for o in (0..5 * px * 5).step_by(px) {
             let a = match depth {
-                Depth::B8 => out[o + 3],
-                Depth::B16 => u16::from_ne_bytes([out[o + 6], out[o + 7]]) as u8,
+                Depth::B8 => out[o],
+                Depth::B16 => u16::from_ne_bytes([out[o], out[o + 1]]) as u8,
                 Depth::B32 => {
-                    let f = f32::from_ne_bytes(out[o + 12..o + 16].try_into().unwrap());
+                    let f = f32::from_ne_bytes(out[o..o + 4].try_into().unwrap());
                     if f > 0.0 {
                         1
                     } else {
@@ -197,7 +197,7 @@ fn depth32_path_runs_and_stays_finite() {
                 nonfinite += 1;
             }
         }
-        let a = f32::from_ne_bytes(out[o + 12..o + 16].try_into().unwrap());
+        let a = f32::from_ne_bytes(out[o..o + 4].try_into().unwrap());
         if a > 0.0 {
             stroked += 1;
         }

@@ -13,6 +13,9 @@ fn main() {
         .cpp(true)
         .std("c++17")
         .opt_level(2)
+        // SUPERVISION cross-product ruling: reference contract is no FMA
+        // contraction (same pin as ref/Makefile).
+        .flag_if_supported("-ffp-contract=off")
         .flag("-Wall")
         .flag("-Wextra")
         .flag("-Wno-unused-variable")
