@@ -7,6 +7,17 @@
 #
 # Host requirements (per SUPERVISION §5.5): aexlo runs on Windows x64 and
 # macOS arm64 only.
+#
+# Cross-product rulings reflected here:
+# - aexlo is pinned to "=0.4.0" (git tag v0.4.0 = d2cb2cf) in
+#   verify/aexlo/Cargo.toml with a committed Cargo.lock; both the old-SHA
+#   binary and the candidate binary are loaded through the SAME aexlo
+#   version, so host differences cannot leak into the comparison. The
+#   compile gate for the driver lives in core.yml (aexlo-check job,
+#   cargo check --locked on ubuntu); this workflow only EXECUTES it.
+# - The quiet-environment kernel bench is NOT here: workflow_dispatch
+#   cannot run a workflow that is absent from the default branch before
+#   merge, so the bench job lives in core.yml behind a dispatch gate.
 
 name: verify
 
@@ -58,7 +69,7 @@ jobs:
       - name: Run the aexlo comparison driver
         shell: bash
         run: |
-          cargo run --manifest-path verify/aexlo/Cargo.toml --release -- \
+          cargo run --manifest-path verify/aexlo/Cargo.toml --release --locked -- \
             --old "$OLD_BINARY" --new "$NEW_BINARY" \
             --cases verify/aexlo/cases.json \
             --report verify/aexlo/report.json

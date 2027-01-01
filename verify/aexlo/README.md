@@ -6,7 +6,12 @@
 
 ## 現在の状態: NOT_RUN（成功扱いにしない）
 
-- 本環境は Linux x86_64。aexlo は Linux 非対応のため本ドライバは未実行。
+- **aexlo は "=0.4.0"（git tag v0.4.0 = d2cb2cf）にpin、Cargo.lock をcommit**
+  （7製品横断裁定）。aexlo 0.4.0 は Linux でも `cargo check` が通るため、
+  core.yml の `aexlo-check` ジョブが `cargo check --locked` を push/PR 毎に
+  実行して **compile検証は実施済み**（実行は win x64 / mac arm64 のみ）。
+- 本環境は Linux x86_64。aexlo の実行は win x64 / mac arm64 専用のため
+  本ドライバの**描画実行は未実行**（compile は green）。
 - 比較対象の実バイナリ（旧 SHA 版・候補版の .aex/.plugin）のビルドには AE SDK が
   必要で、CI の SDK 取得は `AE_SDK_DOWNLOAD_TOKEN` 失効中のため失敗する
   （ADR-0003。token 更新は user 操作のみ）。
@@ -47,5 +52,7 @@ cargo run --manifest-path verify/aexlo/Cargo.toml -- \
   実AE挙動との一致は ae-a8n（実AE検証）で別途認定する。
 - ドライバは aexlo の公開 API（`Host::get().load()` / `set_input_layer` /
   `set_param` / `render_frame` / `read_output` / suite 観察）に対して書かれている。
-  aexlo が heavy development であるため、実行時に API 差分が出た場合は本ディレクトリ
-  のドライバを aexlo のバージョンに合わせて更新する（その際 golden 側は変更しない）。
+  横断裁定により aexlo "=0.4.0" にpinしたため API 差分の心配は現状ない。pinを
+  動かす場合は本ディレクトリのドライバを新版 API に合わせて更新する
+  （その際 golden 側は変更しない）。旧SHA版と候補版は同一 aexlo 版で比較するため
+  host差は比較に混入しない。

@@ -5,12 +5,14 @@ version = "0.1.0"
 edition = "2021"
 publish = false
 
-# NOT_RUN note: this driver targets aexlo (win x64 / mac arm64 only). It does
-# not compile on Linux and is executed only from .github/workflows/verify.yml
-# (workflow_dispatch) after AE_SDK_DOWNLOAD_TOKEN is refreshed.
-# Keep this crate OUTSIDE core/'s workspace: it must not gate core.yml.
+# Cross-product ruling: aexlo is pinned to "=0.4.0" (git tag v0.4.0 = d2cb2cf)
+# and Cargo.lock is committed; CI runs --locked. aexlo 0.4.0 cargo checks on
+# linux (execution stays win x64 / mac arm64 only). Execution is NOT_RUN until
+# AE_SDK_DOWNLOAD_TOKEN is refreshed (.github/workflows/verify.yml dispatch).
+# Keep this crate OUTSIDE core/'s workspace: it must not gate core/'s cargo
+# steps, but core.yml carries a dedicated `cargo check --locked` job for it.
 
 [dependencies]
-aexlo = "0.2"
+aexlo = "=0.4.0"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

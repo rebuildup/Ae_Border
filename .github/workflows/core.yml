@@ -84,6 +84,21 @@ jobs:
       - name: Run criterion kernel bench
         run: cargo bench --manifest-path core/Cargo.toml -p render-core --bench kernel
 
+      - name: Measure peak memory per implementation (VmHWM)
+        run: |
+          cargo run --release --manifest-path core/Cargo.toml -p render-core --example peakmem -- rust > /tmp/peakmem_rust.json
+          cargo run --release --manifest-path core/Cargo.toml -p render-core --example peakmem -- ref  > /tmp/peakmem_ref.json
+          python3 - <<'PY'
+          import json
+          rust = json.load(open('/tmp/peakmem_rust.json'))
+          ref = json.load(open('/tmp/peakmem_ref.json'))
+          out = {'case': '4k_heavy_full', 'unit': 'kB VmHWM (process peak RSS)',
+                 'rust_core': rust['peak_rss_kb'], 'ref_old': ref['peak_rss_kb'],
+                 'note': 'one render per fresh process; identical input/output buffers'}
+          json.dump(out, open('verify/bench/peakmem.json', 'w'), indent=2)
+          print(json.dumps(out, indent=1))
+          PY
+
       - name: Collect results
         run: |
           python3 - <<'PY'
@@ -111,6 +126,10 @@ jobs:
                  'source': 'CI kernel-bench job (core.yml, workflow_dispatch)',
                  'command': 'cargo bench --manifest-path core/Cargo.toml -p render-core --bench kernel',
                  'cases': rows}
+          try:
+              out['peak_memory'] = json.load(open('verify/bench/peakmem.json'))
+          except FileNotFoundError:
+              pass
           with open('verify/bench/results-ci-latest.json','w') as fh:
               json.dump(out, fh, indent=2)
           print(json.dumps(rows, indent=1))
@@ -123,3 +142,20 @@ jobs:
           name: kernel-bench-results
           path: verify/bench/results-ci-latest.json
           if-no-files-found: warn
+
+  # Cross-product ruling: the aexlo comparison driver is pinned to "=0.4.0"
+  # (git tag v0.4.0 = d2cb2cf) with a committed Cargo.lock, and aexlo 0.4.0
+  # cargo checks on Linux. This compile gate runs on every push/PR; actual
+  # execution (win x64 / mac arm64) stays NOT_RUN in verify.yml until
+  # AE_SDK_DOWNLOAD_TOKEN is refreshed.
+  aexlo-check:
+    name: aexlo driver cargo check (compile verification)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: cargo check --locked
+        run: cargo check --manifest-path verify/aexlo/Cargo.toml --locked
