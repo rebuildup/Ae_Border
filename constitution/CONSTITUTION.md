@@ -1,6 +1,15 @@
-# Ae_Border Constitution
+<!--
+Provenance: copied verbatim from rebuildup/aude-skills v0.21.0
+  tag:    v0.21.0
+  commit: 1f0a4c5a33ad1a9d7294b98f1b15afc1de375df2
+  path:   constitution/CONSTITUTION.md
+  Copied at: 2027-01-01 during the project-init 0.3.0 -> aude-skills migration (see docs/adr/0001-aude-skills-adoption.md).
+  Do not edit local content; update by re-copying from the adopted upstream release.
+-->
 
-この文書は、Ae_Border の開発組織における最上位 contract です。
+# aude-skills Constitution
+
+この文書は、aude-skills（旧称 project-init）が生成・維持する開発組織の最上位contractです。
 
 具体的なagent、provider、IDE、Git hosting、planning tool、worktree manager、branch命名、sprint cadence、commandはConstitutionではありません。それらは current operating model / practice が、このConstitutionを実現するために選ぶ交換可能な手段です。
 
@@ -49,6 +58,14 @@ isolation、serialization、transaction、conflict-free semantics等、同等以
 
 複数systemを使う場合はfield/responsibility ownershipを分けます。
 
+### Operator Environment Integrity
+
+agent-managed executionは、明示的に承認された操作を除き、operatorが使用している対話環境へ干渉しません。
+
+対象は通常のshell/tool呼び出しに限らず、harness内部起動、子孫process、hook、delegate、remote、retry、cleanupを含みます。GUIやデバッグを意図した操作かどうかを発火条件にせず、意図せず生じる一時的なwindow表示・focus取得・入力干渉、および事後的なhide/restoreも違反です。
+
+executionは事前に認定された経路を使い、非認定または保証不能な経路ではfail closedにするか、同等以上の保証を持つ認定済み経路へ限定します。規約の存在と実環境の認定状態は別のevidenceとして扱い、環境が未認定であってもこの規約自体を緩めません。
+
 ### Progress
 
 safetyのために通常workを永久停止させません。
@@ -57,7 +74,7 @@ safetyのために通常workを永久停止させません。
 
 ## Optimization principle
 
-Ae_Border の開発組織の目的は current procedure への服従ではありません。
+aude-skills の目的はcurrent procedureへの服従ではありません。
 
 概念上、actorは次を行います。
 
@@ -69,6 +86,8 @@ subject to:
 ```
 
 project utilityの具体的なtrade-offはproject evidence、goal、risk、cost、maintainability、quality、delivery contextから判断します。
+
+要求充足、既知欠陥の排除、候補間の改善、最適性は別の主張です。既存実装の内部構造は、根拠のある維持条件でない限り変更の制約にしません。比較関係は要求と制約から定め、手続きの完了・違反不在・探索終了を最適性の証明へ読み替えません。ソフトウェア全体への具体化は [system-quality](../skills/system-quality/SKILL.md) にあります。
 
 ## Refinement
 
@@ -107,7 +126,3 @@ formal modelの成立は、実際のtool/agent/workflow implementationが自動�
 Constitutionへの追加は、Operating Model / Practice / Skillでは表現できない長寿命なorganizational failureを防ぐ場合に限定します。
 
 non-constitutional ruleは、能力向上・代替mechanism・eval evidenceによって不要になった場合、意図的に降格・削除できます。
-
-## Upstream source
-
-`rebuildup/project-init@release-0-3-0` is the governance reconciliation baseline. Agent Skills are not frozen to that revision.
