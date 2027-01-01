@@ -1,0 +1,108 @@
+# Binary-level verification (workflow_dispatch only): build the legacy and
+# candidate plugin binaries and compare identical inputs through aexlo.
+#
+# STATUS: NOT_RUN until AE_SDK_DOWNLOAD_TOKEN is refreshed (ADR-0003). The
+# SDK download step fails with the stale token; this workflow is the entry
+# point, not a passing gate. Do not add it to push/PR triggers.
+#
+# Host requirements (per SUPERVISION §5.5): aexlo runs on Windows x64 and
+# macOS arm64 only.
+#
+# Cross-product rulings reflected here:
+# - aexlo is pinned to "=0.4.0" (git tag v0.4.0 = d2cb2cf) in
+#   verify/aexlo/Cargo.toml with a committed Cargo.lock; both the old-SHA
+#   binary and the candidate binary are loaded through the SAME aexlo
+#   version, so host differences cannot leak into the comparison. The
+#   compile gate for the driver lives in core.yml (aexlo-check job,
+#   cargo check --locked on ubuntu); this workflow only EXECUTES it.
+# - The quiet-environment kernel bench is NOT here: workflow_dispatch
+#   cannot run a workflow that is absent from the default branch before
+#   merge, so the bench job lives in core.yml behind a dispatch gate.
+
+name: verify
+
+on:
+  workflow_dispatch:
+    inputs:
+      baseline_sha:
+        description: "Legacy kernel baseline commit to build for comparison"
+        required: false
+        default: "bc13272c7bc5f01901e21f70a5b6621cb35cfbaa"
+
+jobs:
+  aexlo-compare:
+    name: aexlo old-vs-candidate (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-26]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check out the legacy baseline
+        run: |
+          git worktree add ../legacy ${{ inputs.baseline_sha }}
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Download After Effects SDK
+        shell: bash
+        # Fails while AE_SDK_DOWNLOAD_TOKEN is expired (NOT_RUN; ADR-0003).
+        run: |
+          curl -fL -H "Authorization: Bearer ${{ secrets.AE_SDK_DOWNLOAD_TOKEN }}" \
+            -o sdk.zip \
+            "$(curl -sfL -H "Authorization: Bearer ${{ secrets.AE_SDK_DOWNLOAD_TOKEN }}" \
+              https://api.github.com/repos/rebuildup/my-ae-sdk-storage/releases/sdk \
+              | python -c 'import sys,json;print([a["browser_download_url"] for a in json.load(sys.stdin)["assets"] if "${{ runner.os }}" == "Windows" and "win" in a["name"] or "${{ runner.os }}" != "Windows" and "mac" in a["name"]][0])')"
+          unzip -q sdk.zip
+
+      # Build steps are TEMPLATES (RGBDelay-style): they point at the concrete
+      # procedure docs and only become executable once the SDK token is
+      # restored. NOT_RUN is recorded in ADR-0003 until then.
+      - name: "Build candidate plugin (template: see .github/workflows/build.yml + docs/build-rust-core.md)"
+        shell: bash
+        run: |
+          # The SDK download + .aex/.plugin build steps mirror
+          # .github/workflows/build.yml (SDK 25.6, token-authenticated);
+          # the Rust core staticlib build/link steps for the host layer are
+          # documented in docs/build-rust-core.md (Win x64 / Mac dual-arch).
+          # TODO(token-restored): factor the SDK download into a shared
+          # composite action so build.yml and verify.yml cannot drift.
+          echo "TEMPLATE step: NOT_RUN until AE_SDK_DOWNLOAD_TOKEN is refreshed."
+
+      - name: "Build legacy plugin (template: baseline worktree + build.yml steps)"
+        shell: bash
+        run: |
+          # ../legacy was checked out above. The same SDK build steps as the
+          # candidate apply to the baseline worktree.
+          echo "TEMPLATE step: NOT_RUN until AE_SDK_DOWNLOAD_TOKEN is refreshed."
+
+      - name: Run the aexlo comparison driver
+        shell: bash
+        run: |
+          cargo run --manifest-path verify/aexlo/Cargo.toml --release --locked -- \
+            --old "$OLD_BINARY" --new "$NEW_BINARY" \
+            --cases verify/aexlo/cases.json \
+            --report verify/aexlo/report.json
+        env:
+          OLD_BINARY: ${{ github.workspace }}/legacy/output/Border.aex
+          NEW_BINARY: ${{ github.workspace }}/output/Border.aex
+
+      - name: Upload comparison report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aexlo-report-${{ matrix.os }}
+          path: verify/aexlo/report.json
+          if-no-files-found: ignore
+
+  # NOTE (cross-product ruling): the kernel bench does NOT live here.
+  # workflow_dispatch cannot run from a workflow that is absent from the
+  # default branch until after merge (GitHub registration semantics, verified
+  # on Ae_RGBDelay). The quiet-environment bench job therefore lives in
+  # core.yml behind `if: github.event_name == 'workflow_dispatch'`; dispatch
+  # core.yml with ref=<ticket branch> to execute it.

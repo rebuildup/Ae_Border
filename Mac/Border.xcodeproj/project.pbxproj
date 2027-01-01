@@ -13,6 +13,7 @@
 		D0FE57610993C4E900139A60 /* BorderPiPL.r in Resources */ = {isa = PBXBuildFile; fileRef = D0FE575E0993C4E900139A60 /* BorderPiPL.r */; };
 		D0FE579D0993C5E500139A60 /* AEGP_SuiteHandler.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D0FE579A0993C5E500139A60 /* AEGP_SuiteHandler.cpp */; };
 		D0FE579E0993C5E500139A60 /* MissingSuiteError.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D0FE579C0993C5E500139A60 /* MissingSuiteError.cpp */; };
+		4B0DE0002000000000000002 /* librender_ffi.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 4B0DE0003000000000000003 /* librender_ffi.a */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -28,6 +29,7 @@
 		D0FE579A0993C5E500139A60 /* AEGP_SuiteHandler.cpp */ = {isa = PBXFileReference; fileEncoding = 30; lastKnownFileType = sourcecode.cpp.cpp; name = AEGP_SuiteHandler.cpp; path = ../../../Util/AEGP_SuiteHandler.cpp; sourceTree = SOURCE_ROOT; };
 		D0FE579B0993C5E500139A60 /* AEGP_SuiteHandler.h */ = {isa = PBXFileReference; fileEncoding = 30; lastKnownFileType = sourcecode.c.h; name = AEGP_SuiteHandler.h; path = ../../../Util/AEGP_SuiteHandler.h; sourceTree = SOURCE_ROOT; };
 		D0FE579C0993C5E500139A60 /* MissingSuiteError.cpp */ = {isa = PBXFileReference; fileEncoding = 30; lastKnownFileType = sourcecode.cpp.cpp; name = MissingSuiteError.cpp; path = ../../../Util/MissingSuiteError.cpp; sourceTree = SOURCE_ROOT; };
+		4B0DE0003000000000000003 /* librender_ffi.a */ = {isa = PBXFileReference; lastKnownFileType = archive.ar; name = librender_ffi.a; path = ../../core/build/core/librender_ffi.a; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -36,6 +38,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				7EF36FB716F29701002A3CB3 /* Cocoa.framework in Frameworks */,
+				4B0DE0002000000000000002 /* librender_ffi.a in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -52,6 +55,7 @@
 				D0FE575E0993C4E900139A60 /* BorderPiPL.r */,
 				D0FE57630993C4FD00139A60 /* Supporting Code */,
 				7EF36FB616F29701002A3CB3 /* Cocoa.framework */,
+				4B0DE0003000000000000003 /* librender_ffi.a */,
 				C4E6188C095A3C800012CA3F /* Products */,
 			);
 			sourceTree = "<group>";
@@ -84,6 +88,7 @@
 			buildConfigurationList = C4E618CE095A3CE90012CA3F /* Build configuration list for PBXNativeTarget "Border" */;
 			buildPhases = (
 				C4E618C8095A3CE80012CA3F /* Resources */,
+				4B0DE0001000000000000001 /* Build Rust render core */,
 				C4E618C9095A3CE80012CA3F /* Sources */,
 				C4E618CA095A3CE80012CA3F /* Frameworks */,
 			);
@@ -97,6 +102,25 @@
 			productType = "com.apple.product-type.bundle";
 		};
 /* End PBXNativeTarget section */
+
+
+/* Begin PBXShellScriptBuildPhase section */
+		4B0DE0001000000000000001 /* Build Rust render core */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+			);
+			name = "Build Rust render core";
+			outputPaths = (
+				"$(SRCROOT)/../core/build/core/librender_ffi.a",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -e\ncd \"$SRCROOT/../core\"\ncargo build --release -p render-ffi --target aarch64-apple-darwin\ncargo build --release -p render-ffi --target x86_64-apple-darwin\nmkdir -p build/core\nlipo -create target/aarch64-apple-darwin/release/librender_ffi.a target/x86_64-apple-darwin/release/librender_ffi.a -output build/core/librender_ffi.a";
+		};
+/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXProject section */
 		C4E6187E095A3C800012CA3F /* Project object */ = {

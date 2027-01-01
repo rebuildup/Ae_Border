@@ -1,0 +1,86 @@
+{
+  "environment": "github ubuntu-latest runner (quiet)",
+  "source": "CI kernel-bench job (core.yml, workflow_dispatch)",
+  "command": "cargo bench --manifest-path core/Cargo.toml -p render-core --bench kernel",
+  "cases": {
+    "ref_old_1080p_heavy_full": {
+      "median_s": 0.07991328025,
+      "median_ci_s": [
+        0.079194708125,
+        0.080934777875
+      ],
+      "p95_s": 0.3286615708,
+      "samples": 20
+    },
+    "ref_old_1080p_light_1px": {
+      "median_s": 0.0010982310113636362,
+      "median_ci_s": [
+        0.001079084671875,
+        0.001120335880799756
+      ],
+      "p95_s": 0.3832609193,
+      "samples": 20
+    },
+    "ref_old_4k_heavy_full": {
+      "median_s": 0.321051076,
+      "median_ci_s": [
+        0.318610826,
+        0.3234011435
+      ],
+      "p95_s": 0.32920697005,
+      "samples": 20
+    },
+    "ref_old_4k_light_1px": {
+      "median_s": 0.004560443874177631,
+      "median_ci_s": [
+        0.004543530035416667,
+        0.004604510222222222
+      ],
+      "p95_s": 0.34800066990000006,
+      "samples": 20
+    },
+    "rust_core_1080p_heavy_full": {
+      "median_s": 0.076504351125,
+      "median_ci_s": [
+        0.07491764525,
+        0.078254773125
+      ],
+      "p95_s": 0.31961478485,
+      "samples": 20
+    },
+    "rust_core_1080p_light_1px": {
+      "median_s": 0.005254486786111111,
+      "median_ci_s": [
+        0.004891457228365384,
+        0.005468231642857143
+      ],
+      "p95_s": 0.31210110944999997,
+      "samples": 20
+    },
+    "rust_core_4k_heavy_full": {
+      "median_s": 0.3006818805,
+      "median_ci_s": [
+        0.2981446175,
+        0.301516442
+      ],
+      "p95_s": 0.30547397305,
+      "samples": 20
+    },
+    "rust_core_4k_light_1px": {
+      "median_s": 0.00818693792142857,
+      "median_ci_s": [
+        0.008176412860606061,
+        0.008211500161680912
+      ],
+      "p95_s": 0.46567877189999995,
+      "samples": 20
+    }
+  },
+  "peak_memory": {
+    "case": "4k_heavy_full",
+    "unit": "kB VmHWM (process peak RSS)",
+    "rust_core": 260992,
+    "ref_old": 351604,
+    "note": "one render per fresh process; identical input/output buffers"
+  }
+}

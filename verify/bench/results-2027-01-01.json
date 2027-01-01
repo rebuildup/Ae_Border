@@ -1,0 +1,91 @@
+{
+  "run1_discarded": {
+    "date": "2027-01-01",
+    "status": "DISCARDED (unusable)",
+    "reason": "Shared 2-core verification machine was running three other products' cargo benches concurrently (load average 6.9). p95 exceeded medians by up to 60x and the old implementation's median 95% CI spread reached 20-58%, i.e. noise >> implementation delta. Kept as evidence only; no improvement or regression may be concluded from these numbers.",
+    "environment": "Linux x86_64, 2 cores (shared), Rust 1.101.0 stable, g++ 14.2 (Debian), criterion 0.5.1, sample_size=20, warmup=3s, threads=1 (old: BORDER_THREADS unset; rust: AcBorderParams.threads=1)",
+    "command": "cargo bench -p render-core --bench kernel (core/render-core/benches/kernel.rs)",
+    "cases": {
+      "ref_old_1080p_heavy_full": {
+        "median_s": 0.326768678,
+        "median_ci_s": [
+          0.2755246965,
+          0.404295756
+        ],
+        "p95_s": 0.46570396754999993,
+        "mean_s": 0.3381350416,
+        "samples": 20
+      },
+      "ref_old_1080p_light_1px": {
+        "median_s": 0.006862734944444444,
+        "median_ci_s": [
+          0.005366596613095239,
+          0.009371785307539683
+        ],
+        "p95_s": 0.41293235320000005,
+        "mean_s": 0.007492552838883717,
+        "samples": 20
+      },
+      "ref_old_4k_heavy_full": {
+        "median_s": 2.63133034,
+        "median_ci_s": [
+          2.293039899,
+          2.8342681575
+        ],
+        "p95_s": 3.297693466,
+        "mean_s": 2.61038965175,
+        "samples": 20
+      },
+      "ref_old_4k_light_1px": {
+        "median_s": 0.0446997362,
+        "median_ci_s": [
+          0.035453422400000004,
+          0.0566453128
+        ],
+        "p95_s": 0.33563419159999996,
+        "mean_s": 0.04581422714999999,
+        "samples": 20
+      },
+      "rust_core_1080p_heavy_full": {
+        "median_s": 0.3539270075,
+        "median_ci_s": [
+          0.301223171,
+          0.41056055475
+        ],
+        "p95_s": 0.9280933055,
+        "mean_s": 0.35271874245,
+        "samples": 20
+      },
+      "rust_core_1080p_light_1px": {
+        "median_s": 0.0218615862,
+        "median_ci_s": [
+          0.0128891733,
+          0.0264900533
+        ],
+        "p95_s": 0.19695830760000002,
+        "mean_s": 0.02014978062,
+        "samples": 20
+      },
+      "rust_core_4k_heavy_full": {
+        "median_s": 2.571726002,
+        "median_ci_s": [
+          2.413675941,
+          2.8854241985
+        ],
+        "p95_s": 3.4541399343,
+        "mean_s": 2.63204898635,
+        "samples": 20
+      },
+      "rust_core_4k_light_1px": {
+        "median_s": 0.0395559334,
+        "median_ci_s": [
+          0.0318030833,
+          0.0481711133
+        ],
+        "p95_s": 0.31761947595000006,
+        "mean_s": 0.04118530391999999,
+        "samples": 20
+      }
+    }
+  }
+}

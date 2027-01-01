@@ -1,14 +1,25 @@
-# SDK-free Rust core CI (SUPERVISION §4).
+# SDK-free Rust core CI (SUPERVISION §4/§5).
 #
-# The core/ Cargo workspace (render-core / render-ffi) is added by the
-# render-core issue (Issue #4); it does not exist on this branch yet.
-# Until it lands, the job exits successfully with an explicit skip message, so
-# this workflow documents the core gate without failing unrelated PRs.
-# When core/ arrives, remove the presence check and let the suite run.
+# The core/ Cargo workspace (render-core / render-ffi / refsys) landed with
+# Issue #4, so the presence check scaffolding is removed and the suite runs
+# on every push/PR. The ref harness compiles the verbatim old kernel with cc
+# (g++ -O2), which keeps this job SDK-free and independent of the stale
+# AE_SDK_DOWNLOAD_TOKEN secret.
 #
-# Heavy benches and the aexlo binary comparison are NOT run here: they are
-# workflow_dispatch-only (see docs/adr/0003-verification-plan.md). This job is
-# independent of the AE SDK and of the stale AE_SDK_DOWNLOAD_TOKEN secret.
+# This job checks:
+#   1. cargo fmt --check
+#   2. cargo clippy -D warnings
+#   3. cargo test (debug) — golden equivalence (byte-exact vs the committed
+#      ref-harness fixtures), contract, property, failure-injection,
+#      concurrency
+#   4. cargo test (release) — same suite under the release profile
+#   5. golden regeneration consistency — `make -C ref golden` must reproduce
+#      the committed verify/golden byte-for-byte (ref harness determinism)
+#   6. host-layer C++ syntax check against the ref/ae_stub stubs (the real
+#      SDK compile runs on build.yml after the token refresh)
+#
+# Heavy benches and the aexlo binary comparison are workflow_dispatch-only
+# (verify.yml; see docs/adr/0003-verification-plan.md).
 
 name: core
 
@@ -24,34 +35,127 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Check for core workspace
-        id: present
-        run: |
-          if [ -f core/Cargo.toml ]; then
-            echo "present=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "present=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::core/ workspace is not present yet (added by Issue #4); skipping core checks."
-          fi
-
       - name: Install Rust toolchain
-        if: steps.present.outputs.present == 'true'
         uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
 
       - name: cargo fmt --check
-        if: steps.present.outputs.present == 'true'
         run: cargo fmt --check --manifest-path core/Cargo.toml
 
-      - name: cargo clippy
-        if: steps.present.outputs.present == 'true'
-        run: cargo clippy --manifest-path core/Cargo.toml --workspace -- -D warnings
+      - name: cargo clippy (all targets)
+        run: cargo clippy --manifest-path core/Cargo.toml --workspace --all-targets -- -D warnings
 
       - name: cargo test (debug)
-        if: steps.present.outputs.present == 'true'
         run: cargo test --workspace --manifest-path core/Cargo.toml
 
       - name: cargo test (release, golden regeneration consistency)
-        if: steps.present.outputs.present == 'true'
         run: cargo test --workspace --manifest-path core/Cargo.toml --release
+
+      - name: ref harness golden regeneration is byte-identical
+        run: |
+          make -C ref golden
+          make -C ref contract
+          git diff --exit-code -- verify/golden
+
+      - name: host layer syntax check (stub SDK)
+        run: >
+          g++ -std=c++17 -fsyntax-only -Wall -Wextra -Wno-unused-parameter
+          -I ref/ae_stub -I . Border.cpp
+
+  # Quiet-environment kernel bench (SUPERVISION §5.4 final measurement
+  # condition). Cross-product ruling: workflow_dispatch cannot execute a
+  # workflow that is absent from the default branch before merge (verified on
+  # Ae_RGBDelay), so the bench job lives HERE, gated off push/PR. Run it with:
+  #   gh workflow run core.yml --ref <ticket branch>
+  # The development machine is multi-tenant and noisy; improvement claims are
+  # concluded only from this job. Until it runs, the PR records "improvement
+  # unproven" and does not claim optimization.
+  kernel-bench:
+    name: kernel bench (rust core vs verbatim old kernel)
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Run criterion kernel bench
+        run: cargo bench --manifest-path core/Cargo.toml -p render-core --bench kernel
+
+      - name: Measure peak memory per implementation (VmHWM)
+        run: |
+          cargo run --release --manifest-path core/Cargo.toml -p render-core --example peakmem -- rust > /tmp/peakmem_rust.json
+          cargo run --release --manifest-path core/Cargo.toml -p render-core --example peakmem -- ref  > /tmp/peakmem_ref.json
+          python3 - <<'PY'
+          import json
+          rust = json.load(open('/tmp/peakmem_rust.json'))
+          ref = json.load(open('/tmp/peakmem_ref.json'))
+          out = {'case': '4k_heavy_full', 'unit': 'kB VmHWM (process peak RSS)',
+                 'rust_core': rust['peak_rss_kb'], 'ref_old': ref['peak_rss_kb'],
+                 'note': 'one render per fresh process; identical input/output buffers'}
+          json.dump(out, open('verify/bench/peakmem.json', 'w'), indent=2)
+          print(json.dumps(out, indent=1))
+          PY
+
+      - name: Collect results
+        run: |
+          python3 - <<'PY'
+          import json, glob, math, os
+          def pctl(samples, p):
+              s = sorted(samples)
+              if not s: return None
+              k = (len(s)-1) * p
+              f, c = math.floor(k), math.ceil(k)
+              return s[f] if f == c else s[f]*(c-k) + s[c]*(k-f)
+          rows = {}
+          for f in sorted(glob.glob('core/target/criterion/*/new/estimates.json')):
+              name = f.split('target/criterion/')[1].split('/new/')[0]
+              e = json.load(open(f))
+              sj = json.load(open(f.replace('estimates.json','sample.json')))
+              rows[name] = {
+                  'median_s': e['median']['point_estimate']/1e9,
+                  'median_ci_s': [e['median']['confidence_interval']['lower_bound']/1e9,
+                                  e['median']['confidence_interval']['upper_bound']/1e9],
+                  'p95_s': pctl(sj['times'], 0.95)/1e9,
+                  'samples': len(sj['times']),
+              }
+          os.makedirs('verify/bench', exist_ok=True)
+          out = {'environment': 'github ubuntu-latest runner (quiet)',
+                 'source': 'CI kernel-bench job (core.yml, workflow_dispatch)',
+                 'command': 'cargo bench --manifest-path core/Cargo.toml -p render-core --bench kernel',
+                 'cases': rows}
+          try:
+              out['peak_memory'] = json.load(open('verify/bench/peakmem.json'))
+          except FileNotFoundError:
+              pass
+          with open('verify/bench/results-ci-latest.json','w') as fh:
+              json.dump(out, fh, indent=2)
+          print(json.dumps(rows, indent=1))
+          PY
+
+      - name: Upload bench results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kernel-bench-results
+          path: verify/bench/results-ci-latest.json
+          if-no-files-found: warn
+
+  # Cross-product ruling: the aexlo comparison driver is pinned to "=0.4.0"
+  # (git tag v0.4.0 = d2cb2cf) with a committed Cargo.lock, and aexlo 0.4.0
+  # cargo checks on Linux. This compile gate runs on every push/PR; actual
+  # execution (win x64 / mac arm64) stays NOT_RUN in verify.yml until
+  # AE_SDK_DOWNLOAD_TOKEN is refreshed.
+  aexlo-check:
+    name: aexlo driver cargo check (compile verification)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: cargo check --locked
+        run: cargo check --manifest-path verify/aexlo/Cargo.toml --locked

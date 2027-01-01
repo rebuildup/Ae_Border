@@ -391,3 +391,15 @@ FodyWeavers.xsd
 /Border.xcodeproj/
 /build/
 /.env.local
+
+# Rust render-core build output (Issue #4)
+/core/target/
+/ref/*.o
+/ref/ref_harness
+/ref/libborder_ref.a
+
+# aexlo compare-driver build artifacts (see verify/aexlo/README.md)
+/verify/aexlo/target/
+
+# Rust core universal-archive output (macOS lipo, see docs/build-rust-core.md)
+/core/build/
