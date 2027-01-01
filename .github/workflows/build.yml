@@ -38,7 +38,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-14
+          - os: macos-26
             platform: mac
             sdk_file: AfterEffectsSDK_25.6_61_mac.zip
           - os: windows-latest
@@ -57,7 +57,7 @@ jobs:
         if: matrix.platform == 'mac'
         uses: maxim-lobanov/setup-xcode@v1
         with:
-          xcode-version: '15.2'
+          xcode-version: '26.6'
 
       - name: Accept Xcode license (Mac)
         if: matrix.platform == 'mac'
