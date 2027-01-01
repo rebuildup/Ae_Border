@@ -394,3 +394,6 @@ FodyWeavers.xsd
 
 # Rust render-core build output (Issue #4)
 /core/target/
+/ref/*.o
+/ref/ref_harness
+/ref/libborder_ref.a
