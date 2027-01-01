@@ -1,0 +1,75 @@
+{
+  "cases": [
+    {
+      "id": "1080p_light_1px",
+      "steady": {
+        "rust_median_ms": 2.001756,
+        "rust_min_ms": 1.852116,
+        "ref_median_ms": 2.510148,
+        "ref_min_ms": 2.456737,
+        "paired_ratio_median": 0.802317
+      },
+      "fresh": {
+        "rust_median_ms": 2.487666,
+        "rust_min_ms": 2.124596,
+        "ref_median_ms": 2.542438,
+        "ref_min_ms": 2.349868,
+        "paired_ratio_median": 0.957186
+      }
+    },
+    {
+      "id": "1080p_heavy_full",
+      "steady": {
+        "rust_median_ms": 106.492007,
+        "rust_min_ms": 103.104609,
+        "ref_median_ms": 130.568524,
+        "ref_min_ms": 128.895523,
+        "paired_ratio_median": 0.816045
+      },
+      "fresh": {
+        "rust_median_ms": 104.363597,
+        "rust_min_ms": 100.981989,
+        "ref_median_ms": 125.291679,
+        "ref_min_ms": 123.699831,
+        "paired_ratio_median": 0.83412
+      }
+    },
+    {
+      "id": "4k_light_1px",
+      "steady": {
+        "rust_median_ms": 8.477351,
+        "rust_min_ms": 8.243764,
+        "ref_median_ms": 9.781593,
+        "ref_min_ms": 9.656499,
+        "paired_ratio_median": 0.866508
+      },
+      "fresh": {
+        "rust_median_ms": 8.762936,
+        "rust_min_ms": 8.580434,
+        "ref_median_ms": 9.819735,
+        "ref_min_ms": 9.551532,
+        "paired_ratio_median": 0.891724
+      }
+    },
+    {
+      "id": "4k_heavy_full",
+      "steady": {
+        "rust_median_ms": 446.259828,
+        "rust_min_ms": 441.79154,
+        "ref_median_ms": 514.303336,
+        "ref_min_ms": 508.199248,
+        "paired_ratio_median": 0.868752
+      },
+      "fresh": {
+        "rust_median_ms": 460.908059,
+        "rust_min_ms": 456.963361,
+        "ref_median_ms": 526.424409,
+        "ref_min_ms": 524.195503,
+        "paired_ratio_median": 0.874658
+      }
+    }
+  ],
+  "run_url": "https://github.com/rebuildup/Ae_Border/actions/runs/53132939872",
+  "candidate_sha": "023ff3e3f8573af5cf40cd0f874f183186ed2462",
+  "note": "paired_ratio_median = per-pair rust/ref time ratio, median (interleaved samples, multiplicative runner drift cancels). steady = reused buffers; fresh = criterion iter_batched(PerIteration) policy (fresh clone+zeroed output, untimed setup)."
+}
