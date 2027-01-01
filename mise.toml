@@ -14,21 +14,27 @@ run = "bunx skills install --frozen-lockfile"
 description = "Update project skills from pinned sources (route through skill-selection first)"
 run = "bunx skills update -p -y"
 
-# Skeleton for the render-core issue (Issue #4): the core/ Cargo
-# workspace does not exist on this branch yet. Until it lands, the task exits
-# successfully with an explicit skip message; CI (.github/workflows/core.yml)
-# applies the same presence check. Fill in the real suite when core/ arrives.
+# SDK-free Rust core suite (Issue #4). The core/ Cargo workspace (render-core,
+# render-ffi, refsys) compiles the ref harness via cc (g++ -O2), so g++ must
+# be available. CI (.github/workflows/core.yml) runs the same suite.
 [tasks."test:core"]
-description = "Rust core test suite (skipped until core/ lands with Issue #4)"
+description = "Rust core suite: fmt + clippy + tests (debug/release) + host stub syntax check"
 run = """
-if [ ! -f core/Cargo.toml ]; then
-  echo "skip: core/ workspace is not present yet (added by Issue #4)"
-  exit 0
-fi
 cargo fmt --check --manifest-path core/Cargo.toml
 cargo clippy --manifest-path core/Cargo.toml --workspace -- -D warnings
 cargo test --workspace --manifest-path core/Cargo.toml
 cargo test --workspace --manifest-path core/Cargo.toml --release
+g++ -std=c++17 -fsyntax-only -Wall -Wextra -Wno-unused-parameter -I ref/ae_stub -I . Border.cpp
+"""
+
+# Regenerate the golden fixtures from the verbatim old kernel and require
+# byte-identical reproduction (committed fixtures are the contract).
+[tasks."golden:check"]
+description = "Regenerate verify/golden from the ref harness and diff against the committed fixtures"
+run = """
+make -C ref golden
+make -C ref contract
+git diff --exit-code -- verify/golden
 """
 
 # --- macOS build/verify (external AE SDK 25.6, XcodeGen; see docs/macos-sdk.md) ---
