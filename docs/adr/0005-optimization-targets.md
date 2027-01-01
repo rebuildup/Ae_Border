@@ -37,9 +37,14 @@ fast-math なし）。warmup 3s + 20 samples。旧実装の内部並列は既定
 - 破棄した生データは `verify/bench/results-2027-01-01.json` の
   `run1_discarded` に保存する（証跡として残すが、結論には使わない）。
 
-## 実測（第2回・静穏時）
+## 実測（第2回・静穏時 = CI bench job）
 
-（静穏時に再測定した結果をここに追記する。対象は 1080p/4K × 軽/高負荷の
+横断通知（RGBDelay実証）: workflow_dispatch は既定ブランチに存在しない workflow
+からは merge 前に実行できないため、bench job は **core.yml に
+`if: github.event_name == 'workflow_dispatch'` gate 付き**で設置する
+（push/PRではskip）。実行は `gh workflow run core.yml --ref 4`。
+
+（CI bench job 実行結果をここに追記する。対象は 1080p/4K × 軽/高負荷の
 中央値・p95・旧実装の反復ばらつき、および結論: 改善証明 or 改善未証明。）
 
 ## 旧実装の構造メモ（Issue 固有仕様の測定記録）

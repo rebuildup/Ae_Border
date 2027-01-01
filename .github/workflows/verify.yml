@@ -74,53 +74,9 @@ jobs:
           path: verify/aexlo/report.json
           if-no-files-found: ignore
 
-  # Final performance-measurement condition (SUPERVISION §5.4 ruling): the
-  # development machine is multi-tenant and noisy, so improvement claims are
-  # concluded only from this quiet-environment CI bench job. Until it runs,
-  # the PR records "improvement unproven" and does not claim optimization.
-  kernel-bench:
-    name: kernel bench (rust core vs verbatim old kernel)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
-      - name: Run criterion kernel bench
-        run: cargo bench --manifest-path core/Cargo.toml -p render-core --bench kernel
-      - name: Collect results
-        run: |
-          python3 - <<'PY'
-          import json, glob, math, os
-          def pctl(samples, p):
-              s = sorted(samples)
-              if not s: return None
-              k = (len(s)-1) * p
-              f, c = math.floor(k), math.ceil(k)
-              return s[f] if f == c else s[f]*(c-k) + s[c]*(k-f)
-          rows = {}
-          for f in sorted(glob.glob('core/target/criterion/*/new/estimates.json')):
-              name = f.split('target/criterion/')[1].split('/new/')[0]
-              e = json.load(open(f))
-              sj = json.load(open(f.replace('estimates.json','sample.json')))
-              rows[name] = {
-                  'median_s': e['median']['point_estimate']/1e9,
-                  'median_ci_s': [e['median']['confidence_interval']['lower_bound']/1e9,
-                                  e['median']['confidence_interval']['upper_bound']/1e9],
-                  'p95_s': pctl(sj['times'], 0.95)/1e9,
-                  'samples': len(sj['times']),
-              }
-          os.makedirs('verify/bench', exist_ok=True)
-          out = {'environment': 'github ubuntu-latest runner (quiet)', 'source': 'CI kernel-bench job',
-                 'command': 'cargo bench --manifest-path core/Cargo.toml -p render-core --bench kernel',
-                 'cases': rows}
-          with open('verify/bench/results-ci-latest.json','w') as fh:
-              json.dump(out, fh, indent=2)
-          print(json.dumps(rows, indent=1))
-          PY
-      - name: Upload bench results
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: kernel-bench-results
-          path: verify/bench/results-ci-latest.json
-          if-no-files-found: warn
+  # NOTE (cross-product ruling): the kernel bench does NOT live here.
+  # workflow_dispatch cannot run from a workflow that is absent from the
+  # default branch until after merge (GitHub registration semantics, verified
+  # on Ae_RGBDelay). The quiet-environment bench job therefore lives in
+  # core.yml behind `if: github.event_name == 'workflow_dispatch'`; dispatch
+  # core.yml with ref=<ticket branch> to execute it.
