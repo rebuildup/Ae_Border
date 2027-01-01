@@ -23,7 +23,7 @@
 - `PF_EffectWorld::width/height` を `A_long`（実SDKは `A_short`）とした。テスト寸法は 32k 未満であり数値挙動に影響しない。`PF_Cmd`/`PF_Err` の数値は任意の区別可能定数（同一性比較のみに使用）。
 - `PF_Pixel8/16/32` のフィールド順は AE ホストのメモリ配置 `BGRA`（blue が先頭）に一致させた。旧コードはフィールド名アクセスのみのため、raw バッファの解釈が実AE環境と一致する。
 - `PF_Err` 列挙値は実SDKと異なる番号だが、プラグインは値を AE へ返すだけで比較には `PF_Err_NONE` 等の同一性しか使わないため描画互換に影響しない（harness 内完結）。
-- `PF_VERSION` マクロの pack 形式は PiPL の literal `0x00080002` と一致することを確認済み（major は bit 19）。
+- `PF_VERSION` マクロの pack 形式は実SDK（= aexlo `EffectVersion::bits` の逆工程: major bit 19/26, minor bit 15, bugfix bit 11, stage bit 9, build 下位9bit）と一致する。1.1.0 bump（minor≠0）で旧stubの `minor<<11` が誤りと判明し修正（minor=0 の 1.0.0.2 では PiPL literal `0x00080002` と偶然一致していた）。
 
 ## 旧実装の構造メモ（Issue #4 固有仕様・計測の前提）
 

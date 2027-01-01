@@ -31,15 +31,21 @@ typedef A_Boolean PF_Boolean;
 #define PF_MAX_CHAN16 32768
 #define PF_MAX_CHAN32 1.0f
 
-/* Version packing (matches the PiPL literal 0x00080002 for
- * PF_VERSION(1, 0, 0, PF_Stage_DEVELOP, 2)). */
+/* Version packing. Must match the AE SDK's PF_VERSION / the PiPL
+ * AE_Effect_Version literal encoding: major<<19 (high bit at bit 26),
+ * minor<<15, bugfix<<11, stage<<9, build in the low 9 bits.
+ * Verified against EffectVersion::bits in potistudio/aexlo
+ * crates/aexlo/src/pipl.rs. The 1.1.0 bump (minor != 0) exposed that the
+ * previous hand-rolled stub (minor<<11) only agreed with the real SDK
+ * packing when minor == 0. */
 #define PF_Stage_DEVELOP 0
 #define PF_Stage_ALPHA 1
 #define PF_Stage_BETA 2
 #define PF_Stage_RELEASE 3
-#define PF_VERSION(majorV, minorV, bugV, stageV, buildV)                          \
-    (((A_long)(majorV) << 19) + ((A_long)(minorV) << 11) + ((A_long)(bugV) << 7) \
-        + ((A_long)(stageV) << 4) + (A_long)(buildV))
+#define PF_VERSION(majorV, minorV, bugV, stageV, buildV) \
+    (((((A_long)(majorV) >> 3) & 0xF) << 26) + (((A_long)(majorV) & 0x7) << 19) \
+        + (((A_long)(minorV) & 0xF) << 15) + (((A_long)(bugV) & 0xF) << 11) \
+        + (((A_long)(stageV) & 0x3) << 9) + ((A_long)(buildV) & 0x1FF))
 
 typedef enum {
     PF_Err_NONE = 0,
