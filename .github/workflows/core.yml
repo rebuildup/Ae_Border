@@ -52,6 +52,20 @@ jobs:
       - name: cargo test (release, golden regeneration consistency)
         run: cargo test --workspace --manifest-path core/Cargo.toml --release
 
+      # Cross-target check (supervision ruling 2027-01-01, mirrored from
+      # Ae_Stretch 071366b): no x86-only code may leak into the mac-arm64
+      # product target. Compile-only (SDK-free); catches E0433-style cfg
+      # leaks across the workspace.
+      - name: cargo check (aarch64 cross-target)
+        run: |
+          # refsys's build script compiles the C++ ref harness with the
+          # cc crate for the target, so the cross g++ is required for the
+          # workspace-wide check (still SDK-free).
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq g++-aarch64-linux-gnu
+          rustup target add aarch64-unknown-linux-gnu
+          cargo check --workspace --target aarch64-unknown-linux-gnu --manifest-path core/Cargo.toml
+
       - name: ref harness golden regeneration is byte-identical
         run: |
           make -C ref golden
