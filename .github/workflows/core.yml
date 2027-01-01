@@ -84,6 +84,22 @@ jobs:
       - name: Run criterion kernel bench
         run: cargo bench --manifest-path core/Cargo.toml -p render-core --bench kernel
 
+      # Paired (interleaved) A/B bench (Issue #6; sep_color PR #9 finding):
+      # the light cases are memory-bandwidth bound (clear/copy + bounds scan
+      # dominate, processed-pixel ratio is tiny), so criterion's
+      # minutes-apart rust/ref blocks pick up runner drift as an
+      # implementation difference. This bench alternates the two
+      # implementations sample-by-sample; the per-pair rust/ref ratio median
+      # cancels multiplicative drift and is the primary evidence for the
+      # light-load judgment. The unpaired criterion numbers above remain the
+      # secondary (historically comparable) series.
+      - name: Run paired (interleaved) A/B bench
+        run: |
+          cargo bench --manifest-path core/Cargo.toml -p render-core --bench paired | tee /tmp/paired.log
+          grep '^PAIRED_RESULTS ' /tmp/paired.log | sed 's/^PAIRED_RESULTS //' \
+            > verify/bench/results-ci-latest-paired.json
+          cat verify/bench/results-ci-latest-paired.json
+
       - name: Measure peak memory per implementation (VmHWM)
         run: |
           cargo run --release --manifest-path core/Cargo.toml -p render-core --example peakmem -- rust > /tmp/peakmem_rust.json
@@ -140,7 +156,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: kernel-bench-results
-          path: verify/bench/results-ci-latest.json
+          path: |
+            verify/bench/results-ci-latest.json
+            verify/bench/results-ci-latest-paired.json
           if-no-files-found: warn
 
   # Cross-product ruling: the aexlo comparison driver is pinned to "=0.4.0"

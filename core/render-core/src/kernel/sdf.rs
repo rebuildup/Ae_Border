@@ -38,14 +38,19 @@ pub struct Sdf {
 
 /// `ComputeSignedDistanceField_EdgeEDT_FromAlpha` (legacy live path).
 ///
+/// Generic over the alpha source so the hottest per-pixel passes (solid
+/// mask, Sobel refinement) monomorphize and inline instead of going through
+/// a `dyn` call per pixel (Issue #6; values are unchanged — the trait
+/// method body is the same code, only the dispatch differs).
+///
 /// Returns an SDF covering `roi_w x roi_h`; empty when the legacy overflow
 /// guards trip or the ROI is empty.
 #[allow(clippy::too_many_lines)] // transcription: keep the legacy shape in one place
-pub fn compute_sdf_from_alpha(
+pub fn compute_sdf_from_alpha<A: AlphaSource>(
     roi_w: i64,
     roi_h: i64,
     threshold_norm: f32,
-    alpha: &dyn AlphaSource,
+    alpha: &A,
     threads: usize,
 ) -> Sdf {
     // Legacy guards: `if (w > 0 && h > INT32_MAX / w) clear;` and the
@@ -81,6 +86,10 @@ pub fn compute_sdf_from_alpha(
     });
 
     // Boundary mask: 4-neighborhood disagreement.
+    // Issue #6: transcribed branchless — `a != s` is `a ^ s != 0` for the
+    // 0/1 mask, and missing neighbors (image border) substitute `s` so the
+    // XOR contributes 0 exactly like the legacy `if (x > 0)` guards. Values
+    // are identical; the golden suite proves it byte-exact.
     let mut edge_mask = vec![0u8; n];
     {
         let solid = &solid_mask[..];
@@ -88,23 +97,24 @@ pub fn compute_sdf_from_alpha(
             for (yy, row) in rows.into_iter().enumerate() {
                 let y = y0 + yy;
                 let row = &mut row[..];
-                for (x, cell) in row.iter_mut().enumerate() {
-                    let i = y * w + x;
-                    let s = solid[i];
-                    let mut edge = false;
-                    if x > 0 {
-                        edge |= solid[i - 1] != s;
-                    }
-                    if x + 1 < w {
-                        edge |= solid[i + 1] != s;
-                    }
-                    if y > 0 {
-                        edge |= solid[i - w] != s;
-                    }
-                    if y + 1 < h {
-                        edge |= solid[i + w] != s;
-                    }
-                    *cell = u8::from(edge);
+                let cur = &solid[y * w..(y + 1) * w];
+                let prev: &[u8] = if y > 0 {
+                    &solid[(y - 1) * w..y * w]
+                } else {
+                    &[]
+                };
+                let next: &[u8] = if y + 1 < h {
+                    &solid[(y + 1) * w..(y + 2) * w]
+                } else {
+                    &[]
+                };
+                for x in 0..w {
+                    let s = cur[x];
+                    let left = if x > 0 { cur[x - 1] } else { s };
+                    let right = if x + 1 < w { cur[x + 1] } else { s };
+                    let up = if y > 0 { prev[x] } else { s };
+                    let down = if y + 1 < h { next[x] } else { s };
+                    row[x] = (left ^ s) | (right ^ s) | (up ^ s) | (down ^ s);
                 }
             }
         });
