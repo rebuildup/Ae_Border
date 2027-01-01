@@ -2,14 +2,14 @@
 
 - ステータス: accepted
 - 日付: 2027-01-01
-- 対象PR: #2（branch `1`）／Issue: #1（#4/#6 で中身を実装）
+- 対象PR: #2（branch `1`）／Issue: #1（Issue #4 で中身を実装）
 
 ## 検証の 3 層と入口
 
 | 層 | 対象 | 入口 | 実行環境 |
 |---|---|---|---|
 | 局所試験（SDK 不要） | Rust 描画コア（`core/` workspace）の fmt/clippy/test、golden 等価・契約・並行・失敗注入 | `mise run test:core`、`.github/workflows/core.yml`、`verify/golden/` | 任意（ubuntu-latest CI 常時） |
-| aexlo（ホスト外） | 旧版/候補版の .aex/.plugin を別プロセスでロードし同一入力描画・差分比較 | `verify/aexlo/`（Rust or TS ドライバ） | CI: windows-latest / macos-14 arm64 のみ（Linux では稼働不可）。実行は workflow_dispatch のみ |
+| aexlo（ホスト外） | 旧版/候補版の .aex/.plugin を別プロセスでロードし同一入力描画・差分比較 | `verify/aexlo/`（Rust or TS ドライバ） | CI: windows-latest / macos-26 arm64 のみ（Linux では稼働不可）。実行は workflow_dispatch のみ |
 | ae-a8n（実 AE） | 実 AE 上で旧版プロジェクトコピーを開き、値読戻し・変更・描画・固有条件確認 | `verify/ae-a8n/`（手順スクリプト） | AE が入った macOS/Windows ホスト（本環境には存在しない） |
 
 - 重量 bench（criterion）と aexlo 比較は候補凍結後に集約し workflow_dispatch のみ実行する
@@ -60,7 +60,16 @@
 ## 各 verify ディレクトリの予定
 
 - `verify/golden/`: ref harness（旧 C++ 描画関数の参照実装）生成の固定入力と期待値
-  （raw dump + manifest.json）。Issue #4/#6 で実装。
+  （raw dump + manifest.json）。Issue #4 で実装。
 - `verify/aexlo/`: 旧版/候補版の実バイナリ比較ドライバと失敗分類。SDK token 更新まで NOT_RUN。
 - `verify/ae-a8n/`: 実 AE 手順スクリプト・docs。実 AE ホストが本環境にないため NOT_RUN。
-- `verify/bench/`: criterion 結果（`results-<date>.json` + 実行環境・コマンド）。Issue #4/#6 で実装。
+- `verify/bench/`: criterion 結果（`results-<date>.json` + 実行環境・コマンド）。Issue #4 で実装。
+## runner 移行記録（macos-14 → macos-26）
+
+- GitHub Actions の `macos-14` runner label は **2026-11-02 に retire 済み**。
+  `build.yml` は `macos-26`（arm64）+ Xcode **26.6** pin に移行済み
+  （移行commit: `c0a87b371530650ca24d880c4a6ec2f24c088c6c`）。
+- 情報源（2027-01-01 確認）:
+  - https://github.com/actions/runner-images/issues/13518
+  - https://github.com/actions/runner-images/issues/15456
+- 本ADR・AGENTS.md・verify/README.md の runner 表記も `macos-26` に統一した。

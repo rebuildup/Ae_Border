@@ -1,7 +1,7 @@
 # SDK-free Rust core CI (SUPERVISION §4).
 #
 # The core/ Cargo workspace (render-core / render-ffi) is added by the
-# follow-up render-core issues (#4 / #6); it does not exist on this branch yet.
+# render-core issue (Issue #4); it does not exist on this branch yet.
 # Until it lands, the job exits successfully with an explicit skip message, so
 # this workflow documents the core gate without failing unrelated PRs.
 # When core/ arrives, remove the presence check and let the suite run.
@@ -31,7 +31,7 @@ jobs:
             echo "present=true" >> "$GITHUB_OUTPUT"
           else
             echo "present=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::core/ workspace is not present yet (added by Issue #4/#6); skipping core checks."
+            echo "::notice::core/ workspace is not present yet (added by Issue #4); skipping core checks."
           fi
 
       - name: Install Rust toolchain

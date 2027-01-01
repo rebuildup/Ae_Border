@@ -36,13 +36,19 @@ project-init 0.3.0 の導入計画は、この移行で置き換える。
 旧 project-init 0.3.0 lock 由来で選定から外れた 12 skill は lock から除去した
 （旧コミットは branch `1` の履歴に残るため差分は保全される）。
 
+`docs/spec/render-core-contract.md` は Issue #4（コアPR）で作成する。
+基盤PRでは作成しない。
+
 ## release branch の命名根拠
 
 - 現行 version: CHANGELOG/PiPL とも **1.0.0.2**（PiPL effect version は
   `PF_VERSION(1, 0, 0, PF_Stage_DEVELOP, 2)` に対応する `0x00080002` が正しい算術値。
   PR #3 修正の採用は PR本文参照。effect version の修正は version bump ではない）。
-- ticket PR では version bump を行わない。次 minor は **1.0.1** とし、
-  release branch 名は `release-1-0-1` とする（SUPERVISION §2 の規約に従う）。
+- ticket PR では version bump を行わない。次 minor は **1.1.0**（規則どおり。
+  1.0.0.2 の次の minor は 1.1.0 であり、旧記載の「次 minor は 1.0.1」は誤りだった。
+  監督裁定 2027-01-01 により訂正）とし、release branch 名は `release-1-1-0` とする
+  （SUPERVISION §2 の規約「現行version の次の minor」に従う。4部構成versionは
+  branch名では3部に丸めるため 1.0.0.2 → 1-1-0）。
   ticket PR の向き先はこの branch とする。`release-* -> master` 昇格・タグ・公開は別承認。
 
 ## 旧PRの採否
@@ -55,5 +61,8 @@ project-init 0.3.0 の導入計画は、この移行で置き換える。
   と照合し、再現可能な修正のみ独立コミットとして branch `1` へ折り込んだ（PiPL effect
   version 修正、OpenMP include guard、.gitignore 追記）。SDK 26.5 は入手経路に存在しない
   ため、CI・検証は SDK 25.6 整合で解消した（ADR-0003）。macOS ビルド基盤
-  （project.yml / scripts/ae-macos.sh / docs/macos-sdk.md / macOS 用 mise tasks）は
-  本環境で検証できないため本基盤PRには含めず、PR #3 は superseded として残す。
+  （project.yml / scripts/ae-macos.sh / docs/macos-sdk.md / macOS 用 mise tasks・
+  `[env]`・xcodegen pin）は、監督裁定により**本基盤PRに独立コミットとして折り込む**
+  （他repoと同一の資産構成。SDK 25.6 表記に整合済み）。実行検証（generate/build/verify）
+  は本環境に macOS ホストが無いため **NOT_RUN**（`bash -n` の構文検証のみ実施）。
+  PR #3 は superseded として残す（close は統合時）。
