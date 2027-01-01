@@ -13,9 +13,8 @@ fn rect_input(w: u32, h: u32, stride: usize, depth: Depth, alpha: u8) -> Vec<u8>
             match depth {
                 Depth::B8 => v[o] = alpha,
                 Depth::B16 => v[o..o + 2].copy_from_slice(&alpha_u16(alpha).to_ne_bytes()),
-                Depth::B32 => {
-                    v[o + 12..o + 16].copy_from_slice(&(alpha as f32 / 255.0).to_ne_bytes())
-                }
+                // AE native ARGB order: alpha is the first f32 of the pixel.
+                Depth::B32 => v[o..o + 4].copy_from_slice(&(alpha as f32 / 255.0).to_ne_bytes()),
             }
         }
     }
