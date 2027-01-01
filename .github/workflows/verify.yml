@@ -60,11 +60,26 @@ jobs:
               | python -c 'import sys,json;print([a["browser_download_url"] for a in json.load(sys.stdin)["assets"] if "${{ runner.os }}" == "Windows" and "win" in a["name"] or "${{ runner.os }}" != "Windows" and "mac" in a["name"]][0])')"
           unzip -q sdk.zip
 
-      - name: Build legacy and candidate binaries
+      # Build steps are TEMPLATES (RGBDelay-style): they point at the concrete
+      # procedure docs and only become executable once the SDK token is
+      # restored. NOT_RUN is recorded in ADR-0003 until then.
+      - name: "Build candidate plugin (template: see .github/workflows/build.yml + docs/build-rust-core.md)"
         shell: bash
         run: |
-          echo "Build steps follow .github/workflows/build.yml (SDK Examples tree)."
-          echo "This job is NOT_RUN until the token is refreshed."
+          # The SDK download + .aex/.plugin build steps mirror
+          # .github/workflows/build.yml (SDK 25.6, token-authenticated);
+          # the Rust core staticlib build/link steps for the host layer are
+          # documented in docs/build-rust-core.md (Win x64 / Mac dual-arch).
+          # TODO(token-restored): factor the SDK download into a shared
+          # composite action so build.yml and verify.yml cannot drift.
+          echo "TEMPLATE step: NOT_RUN until AE_SDK_DOWNLOAD_TOKEN is refreshed."
+
+      - name: "Build legacy plugin (template: baseline worktree + build.yml steps)"
+        shell: bash
+        run: |
+          # ../legacy was checked out above. The same SDK build steps as the
+          # candidate apply to the baseline worktree.
+          echo "TEMPLATE step: NOT_RUN until AE_SDK_DOWNLOAD_TOKEN is refreshed."
 
       - name: Run the aexlo comparison driver
         shell: bash

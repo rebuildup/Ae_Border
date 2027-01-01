@@ -84,9 +84,21 @@ fn render_params(c: &CaseParams) -> RenderParams {
     }
 }
 
-fn run_case(c: &Case, threads: usize) -> Vec<u8> {
+fn load_input(c: &Case) -> Vec<u8> {
     let in_bytes =
         std::fs::read(golden_dir().join("cases").join(&c.input_file)).expect("input file");
+    // Fixture integrity: the committed input must match the manifest hash.
+    assert_eq!(
+        sha256_hex(&in_bytes),
+        c.sha256_input,
+        "committed input file hash mismatch for {}",
+        c.case
+    );
+    in_bytes
+}
+
+fn run_case(c: &Case, threads: usize) -> Vec<u8> {
+    let in_bytes = load_input(c);
     let depth = Depth::from_u8(c.depth).unwrap();
     let in_view = InputImage::new(&in_bytes, c.width, c.height, c.in_stride, depth);
     let mut out = vec![0u8; c.out_stride * c.out_height as usize];
@@ -131,9 +143,9 @@ fn golden_integer_depths_exact_match() {
                 .zip(expected.iter())
                 .filter(|(a, b)| a != b)
                 .count();
-            let _ = write!(
+            let _ = writeln!(
                 failures,
-                "case {} (depth {}): {} differing bytes\n",
+                "case {} (depth {}): {} differing bytes",
                 c.case, c.depth, diff
             );
         }

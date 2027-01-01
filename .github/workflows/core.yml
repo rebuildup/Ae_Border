@@ -43,8 +43,8 @@ jobs:
       - name: cargo fmt --check
         run: cargo fmt --check --manifest-path core/Cargo.toml
 
-      - name: cargo clippy
-        run: cargo clippy --manifest-path core/Cargo.toml --workspace -- -D warnings
+      - name: cargo clippy (all targets)
+        run: cargo clippy --manifest-path core/Cargo.toml --workspace --all-targets -- -D warnings
 
       - name: cargo test (debug)
         run: cargo test --workspace --manifest-path core/Cargo.toml

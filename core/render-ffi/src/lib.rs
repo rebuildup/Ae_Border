@@ -150,10 +150,19 @@ fn validate_buffer(buf: &AcBuffer, _who: &str) -> Result<BufferSliceInfo, AcStat
 }
 
 fn check_no_alias(inb: &BufferSliceInfo, outb: &BufferSliceInfo) -> Result<(), AcStatus> {
-    let in_start = inb.ptr as usize;
-    let in_end = in_start + inb.row_bytes * inb.height as usize;
-    let out_start = outb.ptr as usize;
-    let out_end = out_start + outb.row_bytes * outb.height as usize;
+    // Checked arithmetic (m-3 review note): row_bytes * height or ptr + len
+    // can wrap on hostile metadata, which would corrupt the overlap test.
+    let span = |b: &BufferSliceInfo| -> Result<(usize, usize), AcStatus> {
+        let len = b
+            .row_bytes
+            .checked_mul(b.height as usize)
+            .ok_or(AcStatus::Overflow)?;
+        let start = b.ptr as usize;
+        let end = start.checked_add(len).ok_or(AcStatus::Overflow)?;
+        Ok((start, end))
+    };
+    let (in_start, in_end) = span(inb)?;
+    let (out_start, out_end) = span(outb)?;
     if in_start < out_end && out_start < in_end {
         return Err(AcStatus::Aliased);
     }

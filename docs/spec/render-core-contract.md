@@ -43,6 +43,9 @@ Issue #4（描画コア刷新）における、変更前の契約の固定記録
   位置 5（値 `2`）と位置 7/8（値 `0`）の意味（STEP / 既定値 / FLAGS）は実SDKの
   マクロ定義確認後に確定させる（**要確認事項**、監督への質問を参照。AEP互換には
   disk ID と保存値のみが関与するため、描画互換・保存値互換には影響しない）。
+- **監督裁定（2027-01-01）**: 本項目は「実SDK入手時の確認事項」として確定。
+  追跡先は **token更新後の build.yml CI compile検証**（SDK マクロ展開を
+  preprocess 出力で確認する。`BorderPiPL.r` / `Border.cpp` の変更は不要）。
 - `Border.h` の `BORDER_THRESHOLD_DFLT (1)` はマクロ呼出しに**使われていない**。
   登録される既定値は `0`（auto）であり、契約は `0` と固定する。
 
@@ -122,6 +125,11 @@ int border_render_frame(const AcBorderParams* params,
 - `AcBorderParams` は旧カーネルが消費した素の値（thickness は A_FpLong 相当の
   f64、color は PF_Pixel8、downsample はパススルー）。単位変換・PF_CHECKOUT 系は
   C++ ホスト層に残す。
+- **エラー番号の例外（レビュー m-5 記録）**: `AcStatus_*`（1..9）は本FFI内部の
+  独自コードであり、AE の `PF_Err_*` 定数値とは**無関係**（番号の一致は偶然で
+  互換性を持たない）。ホスト層（`Border.cpp`）は非Okの全ステータスを
+  `PF_Err_INTERNAL_STRUCT_DAMAGED` に射影して AE に返すため、内部コードは
+  AE に漏れない。内部コードを AE 値として解釈・再利用してはならない。
 
 ## 6. ビルド統合
 
