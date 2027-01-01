@@ -41,13 +41,21 @@ targets:
     # the native sources compile, then link it via LIBRARY_SEARCH_PATHS /
     # OTHER_LDFLAGS below (the archive is generated, so it is not a source).
     preBuildScripts:
-      - name: Build Rust render core
+      # Cross-product ruling (M-1): build BOTH Mac arches and lipo them into
+      # one universal archive; the plugin builds for "arm64 x86_64".
+      - name: Build Rust render core (universal)
         script: |
           set -e
-          cd "$SRCROOT"
-          cargo build --release --manifest-path core/Cargo.toml -p render-ffi
+          cd "$SRCROOT/core"
+          cargo build --release -p render-ffi --target aarch64-apple-darwin
+          cargo build --release -p render-ffi --target x86_64-apple-darwin
+          mkdir -p build/core
+          lipo -create \
+            target/aarch64-apple-darwin/release/librender_ffi.a \
+            target/x86_64-apple-darwin/release/librender_ffi.a \
+            -output build/core/librender_ffi.a
         outputFiles:
-          - "$(SRCROOT)/core/target/release/librender_ffi.a"
+          - "$(SRCROOT)/core/build/core/librender_ffi.a"
     settings:
       base:
         INFOPLIST_FILE: Mac/Border.plugin-Info.plist
@@ -85,7 +93,7 @@ targets:
           - "$(AE_SDK_ROOT)/Examples/Util"
           - "$(AE_SDK_ROOT)/Examples/Resources"
         LIBRARY_SEARCH_PATHS:
-          - "$(SRCROOT)/core/target/release"
+          - "$(SRCROOT)/core/build/core"
           - "$(inherited)"
         OTHER_LDFLAGS:
           - "-lrender_ffi"

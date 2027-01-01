@@ -400,3 +400,6 @@ FodyWeavers.xsd
 
 # aexlo compare-driver build artifacts (see verify/aexlo/README.md)
 /verify/aexlo/target/
+
+# Rust core universal-archive output (macOS lipo, see docs/build-rust-core.md)
+/core/build/
