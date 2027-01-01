@@ -67,43 +67,6 @@ impl AlphaSource for RoiAlpha<'_> {
     }
 }
 
-/// Legacy `sampleSDF` (Hermite interpolation with smoothstep weights).
-#[allow(clippy::too_many_arguments)]
-fn sample_sdf(
-    sdf: &[f32],
-    fx: f32,
-    fy: f32,
-    roi_left: i64,
-    roi_top: i64,
-    roi_right: i64,
-    roi_bottom: i64,
-    roi_w: i64,
-    roi_h: i64,
-) -> f32 {
-    let fx = clamp_f32(fx, roi_left as f32, roi_right as f32 - COORD_EPSILON);
-    let fy = clamp_f32(fy, roi_top as f32, roi_bottom as f32 - COORD_EPSILON);
-    let lx = fx - roi_left as f32;
-    let ly = fy - roi_top as f32;
-    let x0 = cast_int(lx);
-    let y0 = cast_int(ly);
-    let x1 = (x0 + 1).min(roi_w as i32 - 1);
-    let y1 = (y0 + 1).min(roi_h as i32 - 1);
-    let tx = lx - x0 as f32;
-    let ty = ly - y0 as f32;
-
-    let sx = smoothstep(0.0, 1.0, tx);
-    let sy = smoothstep(0.0, 1.0, ty);
-
-    let d00 = sdf[y0 as usize * roi_w as usize + x0 as usize];
-    let d10 = sdf[y0 as usize * roi_w as usize + x1 as usize];
-    let d01 = sdf[y1 as usize * roi_w as usize + x0 as usize];
-    let d11 = sdf[y1 as usize * roi_w as usize + x1 as usize];
-
-    let d0 = d00 + (d10 - d00) * sx;
-    let d1 = d01 + (d11 - d01) * sx;
-    d0 + (d1 - d0) * sy
-}
-
 /// Legacy `strokeSampleCoverage`.
 #[inline]
 fn stroke_coverage(sdf: f32, stroke: f32, direction: Direction) -> f32 {
@@ -287,11 +250,52 @@ pub fn render_frame(
                     continue;
                 }
                 let row = &mut row[..];
+                let roi_w_us = roi_w as usize;
+                // Hoisted per-frame values of the inlined legacy `sampleSDF`.
+                let roi_fx_lo = roi_left as f32;
+                let roi_fx_hi = roi_right as f32 - COORD_EPSILON;
+                let roi_fy_lo = roi_top as f32;
+                let roi_fy_hi = roi_bottom as f32 - COORD_EPSILON;
+                let x_max = roi_w as i32 - 1;
+                let y_max = roi_h as i32 - 1;
+                // Conservative skip bound (Issue #6): the bilinear sample is
+                // a convex combination of the 4 corner values (weights in
+                // [0,1] summing to 1), so when all corners are >= stroke +
+                // AA_RANGE, or all are <= -(stroke + AA_RANGE), the sampled
+                // sdf lands on the coverage == 0 side for every direction
+                // (Inside/Outside/Both) and the pixel is left untouched —
+                // byte-identical to the `coverage < COVERAGE_EPSILON`
+                // continue below.
+                let skip = stroke + AA_RANGE;
                 for ox in roi_left..=roi_right {
-                    let sdf_c = sample_sdf(
-                        sdf_data, ox as f32, oy as f32, roi_left, roi_top, roi_right, roi_bottom,
-                        roi_w, roi_h,
-                    );
+                    // --- inlined legacy sampleSDF (prologue + corner loads) ---
+                    let fx = clamp_f32(ox as f32, roi_fx_lo, roi_fx_hi);
+                    let fy = clamp_f32(oy as f32, roi_fy_lo, roi_fy_hi);
+                    let lx = fx - roi_left as f32;
+                    let ly = fy - roi_top as f32;
+                    let x0 = cast_int(lx);
+                    let y0 = cast_int(ly);
+                    let x1 = (x0 + 1).min(x_max);
+                    let y1 = (y0 + 1).min(y_max);
+                    let row0 = y0 as usize * roi_w_us;
+                    let row1 = y1 as usize * roi_w_us;
+                    let d00 = sdf_data[row0 + x0 as usize];
+                    let d10 = sdf_data[row0 + x1 as usize];
+                    let d01 = sdf_data[row1 + x0 as usize];
+                    let d11 = sdf_data[row1 + x1 as usize];
+                    if (d00 >= skip && d10 >= skip && d01 >= skip && d11 >= skip)
+                        || (d00 <= -skip && d10 <= -skip && d01 <= -skip && d11 <= -skip)
+                    {
+                        continue; // coverage would be exactly 0
+                    }
+                    // --- inlined legacy sampleSDF (interpolation) ---
+                    let tx = lx - x0 as f32;
+                    let ty = ly - y0 as f32;
+                    let sx = smoothstep(0.0, 1.0, tx);
+                    let sy = smoothstep(0.0, 1.0, ty);
+                    let d0 = d00 + (d10 - d00) * sx;
+                    let d1 = d01 + (d11 - d01) * sx;
+                    let sdf_c = d0 + (d1 - d0) * sy;
                     let coverage = stroke_coverage(sdf_c, stroke, direction);
                     if coverage < COVERAGE_EPSILON {
                         continue;
