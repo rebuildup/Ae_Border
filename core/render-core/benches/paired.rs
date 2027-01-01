@@ -17,12 +17,10 @@
 //! The tail of the output is a `PAIRED_RESULTS` JSON line for
 //! verify/bench/results-ci-<run>-paired.json.
 
-use std::cell::RefCell;
 use std::hint::black_box;
 use std::time::Instant;
 
 use refsys::{AcBorderParams, AcBuffer, AcGeometry};
-use render_ffi::AcStatus;
 
 fn make_input(w: usize, h: usize, kind: &str) -> Vec<u8> {
     let px = 4usize;
@@ -111,13 +109,20 @@ fn median(sorted: &[f64]) -> f64 {
 }
 
 /// One paired case: (label, rust_med_ms, rust_min_ms, ref_med_ms, ref_min_ms,
-/// paired_ratio_median).
+/// paired_ratio_median). `fresh` selects the buffer policy:
+/// - false: steady state, buffers reused across samples (the AE-like
+///   steady-render cost, immune to first-touch page faults);
+/// - true: fresh clone + fresh zeroed output per iteration, matching the
+///   criterion `iter_batched(PerIteration)` policy of benches/kernel.rs
+///   (setup untimed, first-touch costs land in the timed region).
+#[allow(clippy::too_many_arguments)]
 fn run_case(
     label: &str,
     w: usize,
     h: usize,
     kind: &str,
     thickness: f64,
+    fresh: bool,
 ) -> (String, f64, f64, f64, f64, f64) {
     let input = make_input(w, h, kind);
     let exp = expansion_px(thickness, 1);
@@ -149,76 +154,84 @@ fn run_case(
         row_bytes: out_geom.row_bytes,
     };
 
-    // Pre-allocated, reused buffers: the routine cost is the render itself
-    // (identical policy on both sides; the unpaired criterion bench keeps the
-    // per-iteration fresh-buffer policy).
-    let in_buf = RefCell::new(input.clone());
-    let out_buf = RefCell::new(vec![0u8; out_len]);
+    // Interleaved timing: one rust sample immediately followed by one ref
+    // sample ("pair"), repeated. Both sides of a pair see the same machine
+    // state; the per-pair ratio t_rust/t_ref cancels multiplicative drift.
+    // In the fresh policy the per-iteration setup (input clone + zeroed
+    // output) runs UNTIMED before the timed call, matching criterion's
+    // iter_batched(PerIteration) so first-touch costs land in the timed
+    // region exactly as they do for benches/kernel.rs.
+    let pairs = 30usize;
+    let mut t_rust: Vec<f64> = Vec::with_capacity(pairs);
+    let mut t_ref: Vec<f64> = Vec::with_capacity(pairs);
 
-    let run_rust = || {
-        let mut inp = in_buf.borrow_mut();
-        let mut outp = out_buf.borrow_mut();
+    let mut in_rust = input.clone();
+    let mut out_rust = vec![0u8; out_len];
+    let mut in_ref = input.clone();
+    let mut out_ref = vec![0u8; out_len];
+
+    let call_rust = |in_rust: &mut Vec<u8>, out_rust: &mut Vec<u8>| {
         let mut err = render_ffi::AcStatus::Ok;
         // SAFETY: bench buffers are valid for the call and do not alias.
         unsafe {
             render_ffi::border_render_frame(
                 ffi_params,
                 &render_ffi::AcBuffer {
-                    ptr: inp.as_mut_ptr(),
+                    ptr: in_rust.as_mut_ptr(),
                     geom: ffi_in_geom,
                     depth: 8,
                 },
                 &mut render_ffi::AcBuffer {
-                    ptr: outp.as_mut_ptr(),
+                    ptr: out_rust.as_mut_ptr(),
                     geom: ffi_out_geom,
                     depth: 8,
                 },
                 &mut err,
-            )
-        };
-        assert_eq!(err, AcStatus::Ok, "rust render failed");
+            );
+        }
+        assert_eq!(err, render_ffi::AcStatus::Ok, "rust render failed");
     };
-    let run_ref = || {
-        let mut inp = in_buf.borrow_mut();
-        let mut outp = out_buf.borrow_mut();
+    let call_ref = |in_ref: &mut Vec<u8>, out_ref: &mut Vec<u8>| {
         // SAFETY: bench buffers are valid for the call and do not alias;
         // refsys::ref_render is the safe Rust wrapper over the C ABI.
         refsys::ref_render(
             &params,
             &AcBuffer {
-                ptr: inp.as_mut_ptr(),
+                ptr: in_ref.as_mut_ptr(),
                 geom: in_geom,
                 depth: 8,
             },
             &mut AcBuffer {
-                ptr: outp.as_mut_ptr(),
+                ptr: out_ref.as_mut_ptr(),
                 geom: out_geom,
                 depth: 8,
             },
         );
     };
 
-    // Interleaved timing: one rust sample immediately followed by one ref
-    // sample ("pair"), repeated. Both sides of a pair see the same machine
-    // state; the per-pair ratio t_rust/t_ref cancels multiplicative drift.
-    let pairs = 30usize;
-    let mut t_rust: Vec<f64> = Vec::with_capacity(pairs);
-    let mut t_ref: Vec<f64> = Vec::with_capacity(pairs);
     // Warmup both paths (page faults, caches, branch predictors).
     for k in 0..6 {
         if k % 2 == 0 {
-            run_rust();
+            call_rust(&mut in_rust, &mut out_rust);
         } else {
-            run_ref();
+            call_ref(&mut in_ref, &mut out_ref);
         }
     }
     for k in 0..2 * pairs {
+        if fresh {
+            // Untimed per-iteration setup (both implementations get the
+            // identical fresh-buffer treatment).
+            in_rust = input.clone();
+            out_rust = vec![0u8; out_len];
+            in_ref = input.clone();
+            out_ref = vec![0u8; out_len];
+        }
         let t = Instant::now();
         if k % 2 == 0 {
-            run_rust();
+            call_rust(&mut in_rust, &mut out_rust);
             t_rust.push(black_box(t.elapsed()).as_secs_f64() * 1e3);
         } else {
-            run_ref();
+            call_ref(&mut in_ref, &mut out_ref);
             t_ref.push(black_box(t.elapsed()).as_secs_f64() * 1e3);
         }
     }
@@ -244,20 +257,27 @@ fn run_case(
 }
 
 fn main() {
-    let rows = [
-        run_case("1080p_light_1px", 1920, 1080, "light", 2.0),
-        run_case("1080p_heavy_full", 1920, 1080, "heavy", 100.0),
-        run_case("4k_light_1px", 3840, 2160, "light", 2.0),
-        run_case("4k_heavy_full", 3840, 2160, "heavy", 100.0),
+    let cases = [
+        ("1080p_light_1px", 1920usize, 1080usize, "light", 2.0_f64),
+        ("1080p_heavy_full", 1920, 1080, "heavy", 100.0),
+        ("4k_light_1px", 3840, 2160, "light", 2.0),
+        ("4k_heavy_full", 3840, 2160, "heavy", 100.0),
     ];
-
     let mut json = String::from("{\"cases\":[");
-    for (i, (id, rm, rmin, dm, fmin, ratio)) in rows.iter().enumerate() {
+    for (i, (label, w, h, kind, thickness)) in cases.iter().enumerate() {
+        // Steady policy first (primary, AE-like series), then the fresh
+        // criterion-policy series for the same case.
+        let (_, rm_s, rmin_s, dm_s, fmin_s, ratio_s) =
+            run_case(label, *w, *h, kind, *thickness, false);
+        let (_, rm_f, rmin_f, dm_f, fmin_f, ratio_f) =
+            run_case(label, *w, *h, kind, *thickness, true);
         if i > 0 {
             json.push(',');
         }
         json.push_str(&format!(
-            "{{\"id\":\"{id}\",\"rust_median_ms\":{rm:.6},\"rust_min_ms\":{rmin:.6},\"ref_median_ms\":{dm:.6},\"ref_min_ms\":{fmin:.6},\"paired_ratio_median\":{ratio:.6}}}"
+            "{{\"id\":\"{label}\",\
+\"steady\":{{\"rust_median_ms\":{rm_s:.6},\"rust_min_ms\":{rmin_s:.6},\"ref_median_ms\":{dm_s:.6},\"ref_min_ms\":{fmin_s:.6},\"paired_ratio_median\":{ratio_s:.6}}},\
+\"fresh\":{{\"rust_median_ms\":{rm_f:.6},\"rust_min_ms\":{rmin_f:.6},\"ref_median_ms\":{dm_f:.6},\"ref_min_ms\":{fmin_f:.6},\"paired_ratio_median\":{ratio_f:.6}}}}}"
         ));
     }
     json.push_str("]}");
