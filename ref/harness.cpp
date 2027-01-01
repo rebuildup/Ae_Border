@@ -143,6 +143,10 @@ enum InputGen {
     GEN_AA_EDGE,
     GEN_RAMP_INSIDE,
     GEN_BIG_CHECKER,
+    GEN_RECT_OFF,        /* B-1: solid away from top/left (roi_top != 0) */
+    GEN_RECT_RB,         /* B-1/M-2: solid against right/bottom edges */
+    GEN_ISLANDS,          /* M-2: multiple separated islands */
+    GEN_LINE1PX_PARTIAL,  /* M-2: 1px vertical segment, roi inside frame */
 };
 
 struct CaseSpec {
@@ -221,6 +225,38 @@ static void GeneratePixel(InputGen gen, int x, int y, int w, int h,
                 *r = (x * 2) % 256;
                 *g = (y * 7) % 256;
                 *b = 120;
+            }
+            return;
+        }
+        case GEN_RECT_OFF: {
+            /* Reviewer counterexample: 48x48, rect (20,20)-(27,27),
+             * thickness 2 -> pad 6 -> roi_top = 14 (nonzero ROI origin). */
+            if (x >= 20 && x <= 27 && y >= 20 && y <= 27) {
+                *alpha = 255.0f;
+                *r = 60; *g = 140; *b = 200;
+            }
+            return;
+        }
+        case GEN_RECT_RB: {
+            int l = w - 14, rgt = w - 7, t = h - 14, bt = h - 7;
+            if (x >= l && x <= rgt && y >= t && y <= bt) {
+                *alpha = 255.0f;
+                *r = 200; *g = 120; *b = 30;
+            }
+            return;
+        }
+        case GEN_ISLANDS: {
+            if ((x >= 10 && x <= 15 && y >= 12 && y <= 17) ||
+                (x >= 30 && x <= 37 && y >= 28 && y <= 33)) {
+                *alpha = 255.0f;
+                *r = 90; *g = 90; *b = 220;
+            }
+            return;
+        }
+        case GEN_LINE1PX_PARTIAL: {
+            if (x == w / 2 && y >= 20 && y <= 31) {
+                *alpha = 255.0f;
+                *r = 200; *g = 120; *b = 30;
             }
             return;
         }
@@ -502,6 +538,14 @@ static std::vector<CaseSpec> BuildCases()
         s.pad_in = 8;
         s.pad_out = 8;
     }
+    /* B-1 regression family: solid content AWAY from the frame origin so
+     * the ROI origin is nonzero (the stroke row map was once wrong there). */
+    add("rect_off_t2", 48, 48, GEN_RECT_OFF);
+    add("rect_off_lineonly", 48, 48, GEN_RECT_OFF).show_line_only = 1;
+    add("rect_rb_t2", 48, 48, GEN_RECT_RB);
+    add("rect_rb_outside", 48, 48, GEN_RECT_RB).direction = DIRECTION_OUTSIDE;
+    add("islands_t2", 48, 48, GEN_ISLANDS);
+    add("line1px_partial_t2", 48, 48, GEN_LINE1PX_PARTIAL);
     /* Larger checkerboard (EDT stress, semi-transparent cells) */
     add("big_checker_dflt", 256, 192, GEN_BIG_CHECKER);
     return cases;
@@ -523,6 +567,10 @@ static const char* GenName(InputGen g)
         case GEN_AA_EDGE: return "aa_edge";
         case GEN_RAMP_INSIDE: return "ramp_inside";
         case GEN_BIG_CHECKER: return "big_checker";
+        case GEN_RECT_OFF: return "rect_offset";
+        case GEN_RECT_RB: return "rect_right_bottom";
+        case GEN_ISLANDS: return "islands";
+        case GEN_LINE1PX_PARTIAL: return "line_1px_partial";
     }
     return "?";
 }

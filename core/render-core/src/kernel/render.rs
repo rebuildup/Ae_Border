@@ -275,8 +275,17 @@ pub fn render_frame(
         threads,
         move |ly0, _ly1, rows| {
             for (i, row) in rows.into_iter().enumerate() {
-                let ly = ly0 + i;
-                let oy = roi_top + ly as i64;
+                // The row group enumerates GLOBAL output rows (0..out_h).
+                // Legacy `Render` strokes only the ROI rows, with the write
+                // row and the SDF sample row both the global output row:
+                //   BorderParallelFor(roiH, ...(A_long ly) {
+                //       const A_long oy = roiTop + ly;   // global output row
+                //       ... sampleSDF((float)ox, (float)oy) ...
+                // Rows outside [roi_top, roi_bottom] are left untouched.
+                let oy = (ly0 + i) as i64;
+                if !(roi_top..=roi_bottom).contains(&oy) {
+                    continue;
+                }
                 let row = &mut row[..];
                 for ox in roi_left..=roi_right {
                     let sdf_c = sample_sdf(
