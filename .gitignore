@@ -361,3 +361,28 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# skills:start
+/.agents/skills/agent-recovery
+/.agents/skills/code-naming
+/.agents/skills/correctness-assurance
+/.agents/skills/debug-execution
+/.agents/skills/engineering-decisions
+/.agents/skills/github-delivery
+/.agents/skills/onboarding
+/.agents/skills/quality-gate
+/.agents/skills/skill-selection
+/.agents/skills/system-quality
+/.agents/skills/writing-discipline
+/.claude/skills/agent-recovery
+/.claude/skills/code-naming
+/.claude/skills/correctness-assurance
+/.claude/skills/debug-execution
+/.claude/skills/engineering-decisions
+/.claude/skills/github-delivery
+/.claude/skills/onboarding
+/.claude/skills/quality-gate
+/.claude/skills/skill-selection
+/.claude/skills/system-quality
+/.claude/skills/writing-discipline
+# skills:end
