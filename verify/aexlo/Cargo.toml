@@ -9,7 +9,7 @@ publish = false
 # and Cargo.lock is committed; CI runs --locked. aexlo 0.4.0 cargo checks on
 # linux (execution stays win x64 / mac arm64 only). Execution is NOT_RUN until
 # AE_SDK_DOWNLOAD_TOKEN is refreshed (.github/workflows/verify.yml dispatch).
-# Keep this crate OUTSIDE core/'s workspace: it must not gate core/'s cargo
+# Keep this crate OUTSIDE crates/' workspace: it must not gate the crates workspace's cargo
 # steps, but core.yml carries a dedicated `cargo check --locked` job for it.
 
 [dependencies]

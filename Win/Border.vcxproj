@@ -98,7 +98,7 @@
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <PreBuildEvent>
       <Command>cargo build --release --manifest-path ..\core\Cargo.toml -p render-ffi</Command>
-      <Message>Build the Rust render core (core/render-ffi staticlib)</Message>
+      <Message>Build the Rust render core (crates/render-ffi staticlib)</Message>
     </PreBuildEvent>
     <Midl>
       <PreprocessorDefinitions>_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
@@ -161,7 +161,7 @@
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <PreBuildEvent>
       <Command>cargo build --release --manifest-path ..\core\Cargo.toml -p render-ffi</Command>
-      <Message>Build the Rust render core (core/render-ffi staticlib)</Message>
+      <Message>Build the Rust render core (crates/render-ffi staticlib)</Message>
     </PreBuildEvent>
     <Midl>
       <PreprocessorDefinitions>NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>

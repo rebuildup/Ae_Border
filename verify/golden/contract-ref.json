@@ -25,7 +25,7 @@
     {"index": 4, "macro": "PF_ADD_POPUP", "type": "popup", "name": "Direction", "str_arg": "Both Directions|Inside|Outside", "token_arg": "", "args": [3, 1, 4]},
     {"index": 5, "macro": "PF_ADD_CHECKBOX", "type": "checkbox", "name": "Show Line Only", "str_arg": "Show line only", "token_arg": "", "args": [0, 0, 5]}
   ],
-  "kernel_source_sha256": "46ab52243efb2e1df46366a188a0c1db4ee6ad89905282b52e113a182a49ecbc",
+  "kernel_source_sha256": "e7d2943be2e926bf73174bfaa4c4d63f00d38bede317672ecd7e741e89f32185",
   "baseline_sha": "bc13272c7bc5f01901e21f70a5b6621cb35cfbaa",
   "generated_by": "ref/harness.cpp (contract mode)"
 }

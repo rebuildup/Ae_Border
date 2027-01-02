@@ -393,7 +393,7 @@ FodyWeavers.xsd
 /.env.local
 
 # Rust render-core build output (Issue #4)
-/core/target/
+/crates/target/
 /ref/*.o
 /ref/ref_harness
 /ref/libborder_ref.a
@@ -402,4 +402,18 @@ FodyWeavers.xsd
 /verify/aexlo/target/
 
 # Rust core universal-archive output (macOS lipo, see docs/build-rust-core.md)
-/core/build/
+/crates/build/
+
+# Agent scratch space — transient output only, never committed
+.tmp/
+
+# Plaintext environment material must stay outside Git
+.env
+.env.*
+!.env.example
+
+# Local Xcode user state (never commit)
+**/xcuserdata/
+
+# Local build/install output
+/output/

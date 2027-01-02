@@ -274,7 +274,7 @@ fn generate_pixel(gen: &str, x: u32, y: u32, w: u32, h: u32) -> (f32, i32, i32, 
 // ---------------------------------------------------------------------------
 // Child mode — aexlo 0.4.0 API (Host::get().load, set_render_size,
 // set_input_layer, set_param, render_frame, read_output). Parameter layout
-// is pinned by docs/spec/render-core-contract.md: 0 = input layer,
+// is pinned by docs/render-core-contract.md: 0 = input layer,
 // 1 = Stroke Width (float slider), 2 = Color, 3 = Threshold (int slider),
 // 4 = Direction (popup, 1-based), 5 = Show Line Only (checkbox).
 // ---------------------------------------------------------------------------

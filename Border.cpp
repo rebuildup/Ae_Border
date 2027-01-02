@@ -2,7 +2,7 @@
     Border.cpp — After Effects "Border" effect host layer.
 
     Issue #4 (render-core refresh): the render kernel moved to the Rust core
-    (core/render-core, exposed through core/render-ffi). This file now keeps
+    (crates/render-core, exposed through crates/render-ffi). This file now keeps
     only the host responsibilities: SDK command dispatch, parameter
     registration/checkout, frame-buffer expansion math (FRAME_SETUP), AE
     buffer <-> FFI buffer mapping and error translation. The verbatim old
@@ -11,7 +11,7 @@
 
     C++ changes here are REVIEWED BUT NOT COMPILE-VERIFIED against the real
     AE SDK in this environment (Linux, no SDK; SUPERVISION §5.6). The ref
-    harness stubs (ref/ae_stub) provide a syntax/typing check in CI, and the
+    harness stubs (ref/stub) provide a syntax/typing check in CI, and the
     real compile runs on the SDK-bearing CI once AE_SDK_DOWNLOAD_TOKEN is
     refreshed.
 */
@@ -324,7 +324,7 @@ Render(
     // and any deep world (16bpp *and* 32bpp) -> u16 path. The Rust core's
     // 32bpp float path is not wired up here; switching the host to it is a
     // behavior change tracked as a separate issue (see
-    // docs/spec/render-core-contract.md).
+    // docs/render-core-contract.md).
     const uint8_t depth = PF_WORLD_IS_DEEP(output) ? 16 : 8;
 
     AcBorderParams acParams;

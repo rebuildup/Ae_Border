@@ -1,9 +1,10 @@
 # Auxiliary project-local tooling. AE SDK / native build toolchain ownership is unchanged.
 # Skills: managed by the `skills` CLI via bunx; pinned by skills-lock.json
-# (aude-skills v0.21.0, commit 1f0a4c5a33ad1a9d7294b98f1b15afc1de375df2 — see docs/adr/0001).
+# (aude-skills v0.21.0, commit 1f0a4c5a33ad1a9d7294b98f1b15afc1de375df2 — see docs/adr/ADR-0001).
 
 [tools]
 bun = "1.4.5"
+rust = "stable"
 xcodegen = "2.46.0"
 
 [tasks.skills-bootstrap]
@@ -14,17 +15,18 @@ run = "bunx skills install --frozen-lockfile"
 description = "Update project skills from pinned sources (route through skill-selection first)"
 run = "bunx skills update -p -y"
 
-# SDK-free Rust core suite (Issue #4). The core/ Cargo workspace (render-core,
+# SDK-free Rust core suite (Issue #4). The crates/ Cargo workspace (render-core,
 # render-ffi, refsys) compiles the ref harness via cc (g++ -O2), so g++ must
 # be available. CI (.github/workflows/core.yml) runs the same suite.
 [tasks."test:core"]
 description = "Rust core suite: fmt + clippy + tests (debug/release) + host stub syntax check"
 run = """
-cargo fmt --check --manifest-path core/Cargo.toml
-cargo clippy --manifest-path core/Cargo.toml --workspace -- -D warnings
-cargo test --workspace --manifest-path core/Cargo.toml
-cargo test --workspace --manifest-path core/Cargo.toml --release
-g++ -std=c++17 -fsyntax-only -Wall -Wextra -Wno-unused-parameter -I ref/ae_stub -I . Border.cpp
+cargo fmt --check --manifest-path crates/Cargo.toml
+cargo clippy --manifest-path crates/Cargo.toml --workspace -- -D warnings
+cargo test --workspace --manifest-path crates/Cargo.toml
+cargo test --workspace --manifest-path crates/Cargo.toml --release
+sh ref/make_sdk_name_shims.sh
+g++ -std=c++17 -fsyntax-only -Wall -Wextra -Wno-unused-parameter -I ref/stub -I .tmp/sdk_names -I . Border.cpp
 """
 
 # Regenerate the golden fixtures from the verbatim old kernel and require
@@ -38,49 +40,48 @@ git diff --exit-code -- verify/golden
 """
 
 # --- macOS build/verify (external AE SDK 25.6, XcodeGen; see docs/macos-sdk.md) ---
-
-[env]
-AE_PLUGIN_NAME = "Border"
-AE_PLUGIN_KIND = "effect"
+# AE_PLUGIN_NAME / AE_PLUGIN_KIND default inside Mac/ae-macos.sh; keeping them
+# out of [env] leaves this file trust-free so version-manager shims (cargo)
+# also resolve inside guard's materialized index, which is untrusted by design.
 
 [tasks.sdk-path]
 description = "Print the resolved Adobe After Effects SDK path"
-run = "bash scripts/ae-macos.sh sdk-path"
+run = "bash Mac/ae-macos.sh sdk-path"
 
 [tasks.info]
 description = "Print the plug-in identity declared in the PiPL (name, match name, entry point)"
-run = "bash scripts/ae-macos.sh info"
+run = "bash Mac/ae-macos.sh info"
 
 [tasks.generate]
-run = "bash scripts/ae-macos.sh generate"
+run = "bash Mac/ae-macos.sh generate"
 
 [tasks.build]
-run = "bash scripts/ae-macos.sh build Debug"
+run = "bash Mac/ae-macos.sh build Debug"
 
 [tasks.build-release]
-run = "bash scripts/ae-macos.sh build Release"
+run = "bash Mac/ae-macos.sh build Release"
 
 [tasks.verify]
-run = "bash scripts/ae-macos.sh verify Debug"
+run = "bash Mac/ae-macos.sh verify Debug"
 
 [tasks.verify-release]
-run = "bash scripts/ae-macos.sh verify Release"
+run = "bash Mac/ae-macos.sh verify Release"
 
 [tasks.install]
-run = "bash scripts/ae-macos.sh install Debug"
+run = "bash Mac/ae-macos.sh install Debug"
 
 [tasks.install-release]
-run = "bash scripts/ae-macos.sh install Release"
+run = "bash Mac/ae-macos.sh install Release"
 
 [tasks.uninstall]
-run = "bash scripts/ae-macos.sh uninstall"
+run = "bash Mac/ae-macos.sh uninstall"
 
 [tasks.ae-reveal]
-run = "bash scripts/ae-macos.sh reveal"
+run = "bash Mac/ae-macos.sh reveal"
 
 [tasks.clean]
-run = "bash scripts/ae-macos.sh clean"
+run = "bash Mac/ae-macos.sh clean"
 
 [tasks.check]
 description = "Build and verify locally without installing in After Effects"
-run = ["bash scripts/ae-macos.sh build Debug", "bash scripts/ae-macos.sh verify Debug"]
+run = ["bash Mac/ae-macos.sh build Debug", "bash Mac/ae-macos.sh verify Debug"]

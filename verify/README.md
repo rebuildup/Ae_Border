@@ -2,7 +2,7 @@
 
 本ディレクトリは Issue #1 基盤PRの入口雛形。中身は後続 Issue #4 の実装PRで入る。
 検証の3層（局所試験 / aexlo / ae-a8n）、失敗分類、NOT_RUN 基準は
-[`docs/adr/0003-verification-plan.md`](../docs/adr/0003-verification-plan.md) を正本とする。
+[`docs/adr/ADR-0003-verification-plan.md`](../docs/adr/ADR-0003-verification-plan.md) を正本とする。
 
 ## ディレクトリ
 

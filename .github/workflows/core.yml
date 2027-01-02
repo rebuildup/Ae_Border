@@ -1,6 +1,6 @@
 # SDK-free Rust core CI (SUPERVISION §4/§5).
 #
-# The core/ Cargo workspace (render-core / render-ffi / refsys) landed with
+# The crates/ Cargo workspace (render-core / render-ffi / refsys) landed with
 # Issue #4, so the presence check scaffolding is removed and the suite runs
 # on every push/PR. The ref harness compiles the verbatim old kernel with cc
 # (g++ -O2), which keeps this job SDK-free and independent of the stale
@@ -15,23 +15,31 @@
 #   4. cargo test (release) — same suite under the release profile
 #   5. golden regeneration consistency — `make -C ref golden` must reproduce
 #      the committed verify/golden byte-for-byte (ref harness determinism)
-#   6. host-layer C++ syntax check against the ref/ae_stub stubs (the real
+#   6. host-layer C++ syntax check against the ref/stub stubs (the real
 #      SDK compile runs on build.yml after the token refresh)
 #
 # Heavy benches and the aexlo binary comparison are workflow_dispatch-only
-# (verify.yml; see docs/adr/0003-verification-plan.md).
+# (verify.yml; see docs/adr/ADR-0003-verification-plan.md).
 
 name: core
 
 on:
+  # push is scoped to the default branch; PRs are covered by pull_request so
+  # the same jobs do not run twice per change.
   push:
+    branches: [master]
   pull_request:
   workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   core:
     name: Rust core checks
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
 
@@ -41,16 +49,16 @@ jobs:
           components: rustfmt, clippy
 
       - name: cargo fmt --check
-        run: cargo fmt --check --manifest-path core/Cargo.toml
+        run: cargo fmt --check --manifest-path crates/Cargo.toml
 
       - name: cargo clippy (all targets)
-        run: cargo clippy --manifest-path core/Cargo.toml --workspace --all-targets -- -D warnings
+        run: cargo clippy --manifest-path crates/Cargo.toml --workspace --all-targets -- -D warnings
 
       - name: cargo test (debug)
-        run: cargo test --workspace --manifest-path core/Cargo.toml
+        run: cargo test --workspace --manifest-path crates/Cargo.toml
 
       - name: cargo test (release, golden regeneration consistency)
-        run: cargo test --workspace --manifest-path core/Cargo.toml --release
+        run: cargo test --workspace --manifest-path crates/Cargo.toml --release
 
       # Cross-target check (supervision ruling 2027-01-01, mirrored from
       # Ae_Stretch 071366b): no x86-only code may leak into the mac-arm64
@@ -64,7 +72,7 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq g++-aarch64-linux-gnu
           rustup target add aarch64-unknown-linux-gnu
-          cargo check --workspace --target aarch64-unknown-linux-gnu --manifest-path core/Cargo.toml
+          cargo check --workspace --target aarch64-unknown-linux-gnu --manifest-path crates/Cargo.toml
 
       - name: ref harness golden regeneration is byte-identical
         run: |
@@ -73,9 +81,10 @@ jobs:
           git diff --exit-code -- verify/golden
 
       - name: host layer syntax check (stub SDK)
-        run: >
-          g++ -std=c++17 -fsyntax-only -Wall -Wextra -Wno-unused-parameter
-          -I ref/ae_stub -I . Border.cpp
+        run: |
+          sh ref/make_sdk_name_shims.sh
+          g++ -std=c++17 -fsyntax-only -Wall -Wextra -Wno-unused-parameter \
+            -I ref/stub -I .tmp/sdk_names -I . Border.cpp
 
   # Quiet-environment kernel bench (SUPERVISION §5.4 final measurement
   # condition). Cross-product ruling: workflow_dispatch cannot execute a
@@ -89,6 +98,7 @@ jobs:
     name: kernel bench (rust core vs verbatim old kernel)
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
@@ -96,7 +106,7 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
 
       - name: Run criterion kernel bench
-        run: cargo bench --manifest-path core/Cargo.toml -p render-core --bench kernel
+        run: cargo bench --manifest-path crates/Cargo.toml -p render-core --bench kernel
 
       # Paired (interleaved) A/B bench (Issue #6; sep_color PR #9 finding):
       # the light cases are memory-bandwidth bound (clear/copy + bounds scan
@@ -109,15 +119,15 @@ jobs:
       # secondary (historically comparable) series.
       - name: Run paired (interleaved) A/B bench
         run: |
-          cargo bench --manifest-path core/Cargo.toml -p render-core --bench paired | tee /tmp/paired.log
+          cargo bench --manifest-path crates/Cargo.toml -p render-core --bench paired | tee /tmp/paired.log
           grep '^PAIRED_RESULTS ' /tmp/paired.log | sed 's/^PAIRED_RESULTS //' \
-            > verify/bench/results-ci-latest-paired.json
-          cat verify/bench/results-ci-latest-paired.json
+            > verify/bench/results_ci_latest_paired.json
+          cat verify/bench/results_ci_latest_paired.json
 
       - name: Measure peak memory per implementation (VmHWM)
         run: |
-          cargo run --release --manifest-path core/Cargo.toml -p render-core --example peakmem -- rust > /tmp/peakmem_rust.json
-          cargo run --release --manifest-path core/Cargo.toml -p render-core --example peakmem -- ref  > /tmp/peakmem_ref.json
+          cargo run --release --manifest-path crates/Cargo.toml -p render-core --example peakmem -- rust > /tmp/peakmem_rust.json
+          cargo run --release --manifest-path crates/Cargo.toml -p render-core --example peakmem -- ref  > /tmp/peakmem_ref.json
           python3 - <<'PY'
           import json
           rust = json.load(open('/tmp/peakmem_rust.json'))
@@ -140,7 +150,7 @@ jobs:
               f, c = math.floor(k), math.ceil(k)
               return s[f] if f == c else s[f]*(c-k) + s[c]*(k-f)
           rows = {}
-          for f in sorted(glob.glob('core/target/criterion/*/new/estimates.json')):
+          for f in sorted(glob.glob('crates/target/criterion/*/new/estimates.json')):
               name = f.split('target/criterion/')[1].split('/new/')[0]
               e = json.load(open(f))
               sj = json.load(open(f.replace('estimates.json','sample.json')))
@@ -154,13 +164,13 @@ jobs:
           os.makedirs('verify/bench', exist_ok=True)
           out = {'environment': 'github ubuntu-latest runner (quiet)',
                  'source': 'CI kernel-bench job (core.yml, workflow_dispatch)',
-                 'command': 'cargo bench --manifest-path core/Cargo.toml -p render-core --bench kernel',
+                 'command': 'cargo bench --manifest-path crates/Cargo.toml -p render-core --bench kernel',
                  'cases': rows}
           try:
               out['peak_memory'] = json.load(open('verify/bench/peakmem.json'))
           except FileNotFoundError:
               pass
-          with open('verify/bench/results-ci-latest.json','w') as fh:
+          with open('verify/bench/results_ci_latest.json','w') as fh:
               json.dump(out, fh, indent=2)
           print(json.dumps(rows, indent=1))
           PY
@@ -171,8 +181,8 @@ jobs:
         with:
           name: kernel-bench-results
           path: |
-            verify/bench/results-ci-latest.json
-            verify/bench/results-ci-latest-paired.json
+            verify/bench/results_ci_latest.json
+            verify/bench/results_ci_latest_paired.json
           if-no-files-found: warn
 
   # Cross-product ruling: the aexlo comparison driver is pinned to "=0.4.0"
@@ -183,6 +193,7 @@ jobs:
   aexlo-check:
     name: aexlo driver cargo check (compile verification)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 

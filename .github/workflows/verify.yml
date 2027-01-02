@@ -33,6 +33,7 @@ jobs:
   aexlo-compare:
     name: aexlo old-vs-candidate (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
