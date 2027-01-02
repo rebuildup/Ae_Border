@@ -1,0 +1,31 @@
+{
+  "product": "Border",
+  "register_name": "Border",
+  "match_name": "361do Border",
+  "category": "361do_plugins",
+  "entry_point": "EffectMain",
+  "support_url": "https://github.com/rebuildup/Ae_Border",
+  "effect_version": 557057,
+  "out_flags": "0x02000640",
+  "out_flags2": "0x08000080",
+  "num_params": 6,
+  "dispatch": {
+    "about": 0,
+    "global_setup": 0,
+    "params_setup": 0,
+    "frame_setup": 0,
+    "render": 0,
+    "smart_pre_render": 1004,
+    "smart_render": 1004
+  },
+  "params": [
+    {"index": 1, "macro": "PF_ADD_FLOAT_SLIDERX", "type": "float_slider", "name": "Stroke Width", "str_arg": "", "token_arg": "PF_Precision_TENTHS", "args": [0, 2000, 0, 100, 2, 2, 0, 0, 1]},
+    {"index": 2, "macro": "PF_ADD_COLOR", "type": "color", "name": "Color", "str_arg": "", "token_arg": "", "args": [255, 0, 0, 2]},
+    {"index": 3, "macro": "PF_ADD_SLIDER", "type": "slider", "name": "Threshold", "str_arg": "", "token_arg": "", "args": [0, 255, 0, 255, 0, 3]},
+    {"index": 4, "macro": "PF_ADD_POPUP", "type": "popup", "name": "Direction", "str_arg": "Both Directions|Inside|Outside", "token_arg": "", "args": [3, 1, 4]},
+    {"index": 5, "macro": "PF_ADD_CHECKBOX", "type": "checkbox", "name": "Show Line Only", "str_arg": "Show line only", "token_arg": "", "args": [0, 0, 5]}
+  ],
+  "kernel_source_sha256": "e7d2943be2e926bf73174bfaa4c4d63f00d38bede317672ecd7e741e89f32185",
+  "baseline_sha": "bc13272c7bc5f01901e21f70a5b6621cb35cfbaa",
+  "generated_by": "ref/harness.cpp (contract mode)"
+}

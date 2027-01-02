@@ -1,0 +1,127 @@
+# Binary-level verification (workflow_dispatch only): load the old and
+# candidate Border plugin binaries through aexlo and compare identical
+# inputs. This is a REAL comparison whenever dispatched — the plugin
+# binaries come prebuilt from the `verify-artifacts` prerelease, so no
+# SDK, no token, and no in-workflow build steps are needed.
+#
+# Inputs and evidence:
+# - `artifact_tag` selects the GitHub release tag holding the binaries
+#   (default `verify-artifacts`). The release also carries `manifest.txt`
+#   recording the source SHAs the binaries were built from.
+# - `old_sha` / `new_sha` are optional evidence fields: they are recorded
+#   in the run's artifacts but do not drive any checkout.
+#
+# Failure semantics: if the release or its assets are missing, the
+# `gh release download` step fails and the job fails — it never silently
+# passes. The aexlo driver itself exits non-zero when any case is not
+# `ok_exact` / `ok_within_tolerance`, and its report.json is uploaded
+# `if: always()` so partial results survive a crash.
+#
+# Host requirements (per SUPERVISION §5.5): aexlo runs on Windows x64 and
+# macOS arm64 only. Only the macOS arm64 leg exists here because the
+# verify-artifacts release currently publishes only `*-plugin-macos.zip`
+# assets; add a Windows leg when `*-plugin-windows.zip` assets are
+# published.
+#
+# Cross-product rulings reflected here:
+# - aexlo is pinned to "=0.4.0" (git tag v0.4.0 = d2cb2cf) in
+#   verify/aexlo/Cargo.toml with a committed Cargo.lock; both the old
+#   binary and the candidate binary are loaded through the SAME aexlo
+#   version, so host differences cannot leak into the comparison. The
+#   compile gate for the driver lives in core.yml (aexlo-check job,
+#   cargo check --locked on ubuntu); this workflow only EXECUTES it.
+# - The quiet-environment kernel bench is NOT here: workflow_dispatch
+#   cannot run a workflow that is absent from the default branch before
+#   merge, so the bench job lives in core.yml behind a dispatch gate.
+
+name: verify
+
+on:
+  workflow_dispatch:
+    inputs:
+      artifact_tag:
+        description: "Release tag holding old/new plugin binaries and manifest.txt"
+        required: false
+        default: "verify-artifacts"
+      old_sha:
+        description: "Source SHA of the old binary (evidence only; see manifest.txt)"
+        required: false
+        default: ""
+      new_sha:
+        description: "Source SHA of the candidate binary (evidence only; see manifest.txt)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  aexlo-compare:
+    name: aexlo old-vs-candidate (macos-26 arm64)
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Record comparison inputs (evidence)
+        shell: bash
+        run: |
+          mkdir -p .tmp
+          {
+            echo "artifact_tag=${{ inputs.artifact_tag }}"
+            echo "old_sha=${{ inputs.old_sha }}"
+            echo "new_sha=${{ inputs.new_sha }}"
+          } > .tmp/aexlo-inputs.txt
+          cat .tmp/aexlo-inputs.txt
+
+      - name: Download plugin binaries from the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p verify-artifacts
+          gh release download "${{ inputs.artifact_tag }}" \
+            -R "${{ github.repository }}" \
+            -p 'old-plugin-macos.zip' -p 'new-plugin-macos.zip' -p 'manifest.txt' \
+            -D verify-artifacts --clobber
+          cat verify-artifacts/manifest.txt
+
+      - name: Unpack plugin bundles
+        shell: bash
+        run: |
+          mkdir -p .tmp/aexlo-old .tmp/aexlo-new
+          unzip -q verify-artifacts/old-plugin-macos.zip -d .tmp/aexlo-old
+          unzip -q verify-artifacts/new-plugin-macos.zip -d .tmp/aexlo-new
+          test -d .tmp/aexlo-old/Border.plugin
+          test -d .tmp/aexlo-new/Border.plugin
+
+      - name: Run the aexlo comparison driver
+        shell: bash
+        run: |
+          cargo run --manifest-path verify/aexlo/Cargo.toml --release --locked -- \
+            --old "$GITHUB_WORKSPACE/.tmp/aexlo-old/Border.plugin" \
+            --new "$GITHUB_WORKSPACE/.tmp/aexlo-new/Border.plugin" \
+            --cases verify/aexlo/cases.json \
+            --report verify/aexlo/report.json
+        env:
+          GITHUB_WORKSPACE: ${{ github.workspace }}
+
+      - name: Upload comparison report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aexlo-report-macos-arm64
+          path: |
+            verify/aexlo/report.json
+            .tmp/aexlo-inputs.txt
+          if-no-files-found: ignore
+
+  # NOTE (cross-product ruling): the kernel bench does NOT live here.
+  # workflow_dispatch cannot run from a workflow that is absent from the
+  # default branch until after merge (GitHub registration semantics, verified
+  # on Ae_RGBDelay). The quiet-environment bench job therefore lives in
+  # core.yml behind `if: github.event_name == 'workflow_dispatch'`; dispatch
+  # core.yml with ref=<ticket branch> to execute it.
