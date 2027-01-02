@@ -3,13 +3,13 @@ Provenance: copied verbatim from rebuildup/aude-skills v0.21.0
   tag:    v0.21.0
   commit: 1f0a4c5a33ad1a9d7294b98f1b15afc1de375df2
   path:   organization/profiles/release-driven-solo.md
-  Copied at: 2027-01-01 during the project-init 0.3.0 -> aude-skills migration (see docs/adr/0001-aude-skills-adoption.md).
+  Copied at: 2027-01-01 during the project-init 0.3.0 -> aude-skills migration (see docs/adr/ADR-0001-aude-skills-adoption.md).
   Do not edit local content; update by re-copying from the adopted upstream release.
 -->
 
 # Release-driven solo development profile
 
-正本は project ごとに一つ。既定は GitHub。明示した TanStack Source native では GitHub 固有手順を [対応表](../../skills/github-delivery/references/forge.md) の検証済み操作に限って置換する。同期コピーから正本を推定しない。保証不足は停止する。
+正本は project ごとに一つ。既定は GitHub。明示した TanStack Source native では GitHub 固有手順を `github-delivery/references/forge.md`（aude-skills）の検証済み操作に限って置換する。同期コピーから正本を推定しない。保証不足は停止する。
 
 
 - Status: Current default
@@ -35,12 +35,12 @@ Provenance: copied verbatim from rebuildup/aude-skills v0.21.0
 ### Release planning
 
 - GitHub 既定経路では GitHub Milestones / release-tracking Issues / committed release records: release goal / target date / health / portfolio view
-- [single-forge source of truth](../../docs/specs/github-only-source-of-truth.md)に従い、外部control plane・mirror・二重正本を要求しない
+- `docs/specs/github-only-source-of-truth.md`（aude-skills）に従い、外部control plane・mirror・二重正本を要求しない
 - 実装・依存関係の正本は選択した forge に限定する。native の依存操作は同等性が確認できるまで停止し、GitHub に複製しない。
 
 ### Optional activity coordination
 
-Operator/project-local opt-in がある場合だけ [optional activity sharing](../../skills/parallel-orchestration/references/activity-sharing.md) を利用できる。設計client・Supervisor・Worker・観測clientは既存のHTTP capabilityを使い、実際のlifecycle boundaryで共有する。single-forge正本・既存権限・fencingを維持し、外部storeを必須dependencyにしない。未設定時は通常運用を変更しない。
+Operator/project-local opt-in がある場合だけ `parallel-orchestration/references/activity-sharing.md`（aude-skills）を利用できる。設計client・Supervisor・Worker・観測clientは既存のHTTP capabilityを使い、実際のlifecycle boundaryで共有する。single-forge正本・既存権限・fencingを維持し、外部storeを必須dependencyにしない。未設定時は通常運用を変更しない。
 
 ### Delivery defaults
 
@@ -65,7 +65,7 @@ Operator/project-local opt-in がある場合だけ [optional activity sharing](
 - `release-* -> main` のmergeだけはcurrent interactionのexplicit user authorizationを必須とし、generic merge/cleanup指示からrelease authorizationを推定しない
 - PR landing method: merge commit only
 - repository merge settings: `allow_merge_commit=true` / `allow_squash_merge=false` / `allow_rebase_merge=false` / `delete_branch_on_merge=true`
-- Solo: zero mandatory approvals (including extra approval rules). [Repository settings](../../skills/github-delivery/references/repository-settings.md) governs read-back and repair.
+- Solo: zero mandatory approvals (including extra approval rules). `github-delivery/references/repository-settings.md`（aude-skills） governs read-back and repair.
 - squash merge / rebase mergeは使用しない。branch-local `git rebase` はstack maintenance等のbranch mechanicsとして別扱い
 - stacked/native landingはmerge commit semanticsを保持できる場合だけ使用する
 - ticket landingはADR-0027に従い自律実行する（candidate freeze中の一時停止を除く）。release-class `release-* -> main` landingだけADR-0012/ADR-0027のexplicit authorization boundaryを維持する
@@ -88,9 +88,9 @@ Operator/project-local opt-in がある場合だけ [optional activity sharing](
 - Rust `target/`はdirect sharingしない。Worktrunk ignored-file copyは`--require-include` + repository-controlled `.worktreeinclude` allowlistを必須とし、承認済みnon-secret cache pathだけを対象にする。reflink対応filesystemでのみCoW seedを許容し、full-copy hostでは除外する。cleanupはselective `cargo clean`とworktree lifecycleを優先する
 - worktree自体をruntime isolation proofとして扱わない
 - cross-boundary / judgment-heavy workで独立したtop-level workが複数ある場合、Herdrをoptional adaptive Supervisor runtimeとして使用できる
-- Mac / Windows native / WSL間で作業を配置する場合は [execution placement](../execution-placement.md) を適用する。OS固有機能の一致、物理ホスト共有資源（Windows + そのWSLは同じ資源群）、実行権限/lease、証拠SHAを判定し、別端末での実行を負荷分散と無条件に同一視しない。Herdr/SSHは実行場所への接続手段であり、Supervisor権限・mutable ownership・GUI実機証拠を生成しない
+- Mac / Windows native / WSL間で作業を配置する場合は `organization/execution-placement.md`（aude-skills）を適用する。OS固有機能の一致、物理ホスト共有資源（Windows + そのWSLは同じ資源群）、実行権限/lease、証拠SHAを判定し、別端末での実行を負荷分散と無条件に同一視しない。Herdr/SSHは実行場所への接続手段であり、Supervisor権限・mutable ownership・GUI実機証拠を生成しない
 - fan-outはsmallest useful fan-outから開始し、Ready work / uncertainty / WIP / resource / human-review / CI bottleneckを見て増減する。agent数自体をoptimization targetにしない
-- 単独で済む軽量taskに不要な委譲を増やさない。ただし project-local で dedicated non-authoring Supervisor profile を選択した場合、軽量taskは単独Worker/限定executorへ送る。Supervisor自身が実装する例外にはせず、委譲不能ならblockedとする（[`supervisor-boundary`](../../skills/supervisor-boundary/SKILL.md) / ADR-0035）。このprofileは明示導入であり、通常のcombined actorを無条件に禁止しない。external delegationが必要なroleについてはproject-localでresolved routeを先に固定し、Herdrと統一`agent` launcherが利用可能な場合はその経路を使う。provider/budgetの分離が必要な委譲をnative subagentで代替しない
+- 単独で済む軽量taskに不要な委譲を増やさない。ただし project-local で dedicated non-authoring Supervisor profile を選択した場合、軽量taskは単独Worker/限定executorへ送る。Supervisor自身が実装する例外にはせず、委譲不能ならblockedとする（`supervisor-boundary` Skill / ADR-0035）。このprofileは明示導入であり、通常のcombined actorを無条件に禁止しない。external delegationが必要なroleについてはproject-localでresolved routeを先に固定し、Herdrと統一`agent` launcherが利用可能な場合はその経路を使う。provider/budgetの分離が必要な委譲をnative subagentで代替しない
 - native subagentはroute制約のない短命な観測・探索作業に限り選択可能。既存のproject-local delegation policyがexternal Workerを指定するroleではnative subagentをdefaultにしない
 - 現在のroute選択・起動preflight・fail-closedの参照実装は`templates/agent-routing/`。モデル・credentialの定義は引き続きdotfilesの統一`agent` launcherをSoTとし、aude-skillsに複製しない
 - implementation workerのmutable runtimeは適切に分離する
@@ -128,7 +128,7 @@ Cloudflareを利用するprojectでは、Cloudflare control plane / resource API
 - GitHub Actionsは利用可能ならOIDC + scoped Machine Identityを使用し、long-lived master credentialをdefaultにしない
 - generic CIへproduction secretを渡さない
 - NixOS / dotfiles / bootstrap等 encrypted secret-in-Git がexplicit requirementならSOPS等へdeviateできる
-- provider-specific procedureは [`secrets-management`](../../skills/secrets-management/SKILL.md) Skillへprogressive disclosureする
+- provider-specific procedureは `secrets-management` Skill（aude-skills）へprogressive disclosureする
 
 ### Quality / evidence
 

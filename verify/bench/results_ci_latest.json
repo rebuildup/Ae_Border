@@ -1,0 +1,88 @@
+{
+  "environment": "github ubuntu-latest runner (quiet)",
+  "source": "CI kernel-bench job (core.yml, workflow_dispatch)",
+  "command": "cargo bench --manifest-path crates/Cargo.toml -p render-core --bench kernel",
+  "cases": {
+    "ref_old_1080p_heavy_full": {
+      "median_s": 0.1320087605,
+      "median_ci_s": [
+        0.13156695925,
+        0.13239856425
+      ],
+      "p95_s": 0.26691425665,
+      "samples": 20
+    },
+    "ref_old_1080p_light_1px": {
+      "median_s": 0.0023242982879629628,
+      "median_ci_s": [
+        0.0023202802754385965,
+        0.002331380361111111
+      ],
+      "p95_s": 0.39793257795,
+      "samples": 20
+    },
+    "ref_old_4k_heavy_full": {
+      "median_s": 0.524950472,
+      "median_ci_s": [
+        0.524059247,
+        0.525682548
+      ],
+      "p95_s": 0.53059238035,
+      "samples": 20
+    },
+    "ref_old_4k_light_1px": {
+      "median_s": 0.00946752207352941,
+      "median_ci_s": [
+        0.009402326608333334,
+        0.009494508528571427
+      ],
+      "p95_s": 0.36355037455,
+      "samples": 20
+    },
+    "rust_core_1080p_heavy_full": {
+      "median_s": 0.10842303183333335,
+      "median_ci_s": [
+        0.10794420866666665,
+        0.10890115783333335
+      ],
+      "p95_s": 0.33279852515,
+      "samples": 20
+    },
+    "rust_core_1080p_light_1px": {
+      "median_s": 0.006159832652083334,
+      "median_ci_s": [
+        0.006098095663377193,
+        0.006168407140819965
+      ],
+      "p95_s": 0.349262386,
+      "samples": 20
+    },
+    "rust_core_4k_heavy_full": {
+      "median_s": 0.4593269675,
+      "median_ci_s": [
+        0.457535086,
+        0.460080211
+      ],
+      "p95_s": 0.46351581155,
+      "samples": 20
+    },
+    "rust_core_4k_light_1px": {
+      "median_s": 0.007981739127777778,
+      "median_ci_s": [
+        0.0079452831875,
+        0.00800885249074074
+      ],
+      "p95_s": 0.45720843525,
+      "samples": 20
+    }
+  },
+  "peak_memory": {
+    "case": "4k_heavy_full",
+    "unit": "kB VmHWM (process peak RSS)",
+    "rust_core": 261112,
+    "ref_old": 351620,
+    "note": "one render per fresh process; identical input/output buffers"
+  },
+  "run_url": "https://github.com/rebuildup/Ae_Border/actions/runs/53132939872",
+  "candidate_sha": "023ff3e3f8573af5cf40cd0f874f183186ed2462"
+}

@@ -2,7 +2,7 @@
     harness.cpp — reference harness for the verbatim old Border kernel.
 
     Includes ref/Border_legacy.cpp (unmodified old render kernel) against the
-    minimal AE stubs in ref/ae_stub/, then:
+    minimal AE stubs in ref/stub/, then:
       - `contract` : dumps the registered contract (params, disk ids, flags,
                     version, dispatch table) as JSON
       - `golden`  : generates fixed inputs + expected outputs (raw dump) and
@@ -706,7 +706,7 @@ static void DumpGolden(const char* outDir)
     manifest += "  \"policy\": {\"depth8\": \"exact match (byte-for-byte)\", "
                 "\"depth16\": \"exact match (byte-for-byte)\", "
                 "\"depth32\": \"NOT_COMPARABLE: old kernel has no 32bpp path "
-                "(see docs/spec/render-core-contract.md)\"},\n";
+                "(see docs/render-core-contract.md)\"},\n";
     manifest += "  \"tolerance\": {\"max_abs_err\": 0, \"diff_pixels\": 0, \"nonfinite\": 0},\n";
     manifest += "  \"kernel_source_sha256\": \"" BORDER_REF_SOURCE_SHA256 "\",\n";
     manifest += "  \"baseline_sha\": \"" BORDER_REF_BASELINE_SHA "\",\n";
@@ -725,9 +725,14 @@ static void DumpGolden(const char* outDir)
                         c.name, depth, (int)res.err_frame_setup, (int)res.err_render);
                 exit(1);
             }
+            /* Per-case subdirectory keeps cases/ under the repository
+             * file-count limit; file names carry only depth+kind so they do
+             * not repeat the case directory's tokens. Manifest paths stay
+             * relative to cases/. */
+            MkDir((std::string(outDir) + "/cases/" + c.name).c_str());
             char inPath[512], expPath[512];
-            snprintf(inPath, sizeof(inPath), "%s/cases/%s_d%d_in.bin", outDir, c.name, depth);
-            snprintf(expPath, sizeof(expPath), "%s/cases/%s_d%d_expected.bin", outDir, c.name, depth);
+            snprintf(inPath, sizeof(inPath), "%s/cases/%s/depth%d_in.bin", outDir, c.name, depth);
+            snprintf(expPath, sizeof(expPath), "%s/cases/%s/depth%d_expected.bin", outDir, c.name, depth);
             WriteAllBinary(inPath, inRaw.data(), inRaw.size());
             WriteAllBinary(expPath, outRaw.data(), outRaw.size());
 
@@ -738,6 +743,11 @@ static void DumpGolden(const char* outDir)
             std::string expSha = sha256_hex(outRaw.data(), outRaw.size());
             if (!first) manifest += ",\n";
             first = false;
+            /* Manifest paths are relative to cases/ and include the
+             * per-case subdirectory. */
+            char inRel[600], expRel[600];
+            snprintf(inRel, sizeof(inRel), "%s/depth%d_in.bin", c.name, depth);
+            snprintf(expRel, sizeof(expRel), "%s/depth%d_expected.bin", c.name, depth);
             snprintf(buf, sizeof(buf),
                      "    {\"case\": \"%s\", \"depth\": %d, \"input_gen\": \"%s\", "
                      "\"width\": %d, \"height\": %d, "
@@ -757,7 +767,7 @@ static void DumpGolden(const char* outDir)
                      (int)c.color_r, (int)c.color_g, (int)c.color_b,
                      c.threshold, c.direction, c.show_line_only,
                      c.dsx_num, c.dsx_den, c.dsy_num, c.dsy_den,
-                     strrchr(inPath, '/') + 1, strrchr(expPath, '/') + 1,
+                     inRel, expRel,
                      inSha.c_str(), expSha.c_str());
             manifest += buf;
         }

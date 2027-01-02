@@ -19,6 +19,9 @@ CXX ?= g++
 CXXFLAGS ?= -std=c++17 -O2 -ffp-contract=off -Wall -Wextra -Wno-unused-variable \
             -Wno-unused-but-set-variable -Wno-unused-function
 ROOT := ..
+# SDK-name forwarding headers for the renamed ref/stub headers (generated,
+# untracked; see ref/make_sdk_name_shims.sh).
+SDK_NAMES := $(ROOT)/.tmp/sdk_names
 GOLDEN_DIR ?= $(ROOT)/verify/golden
 # Commit the old kernel was extracted from (branch 1 head at Issue #4 start).
 BASELINE_SHA ?= bc13272c7bc5f01901e21f70a5b6621cb35cfbaa
@@ -26,8 +29,11 @@ LEGACY_SHA256 := $(shell sha256sum Border_legacy.cpp | cut -d' ' -f1)
 
 all: ref_harness libborder_ref.a
 
-ref_harness: harness.cpp Border_legacy.cpp $(wildcard ae_stub/*.h) ac_abi.h Makefile
-	$(CXX) $(CXXFLAGS) -I ae_stub -I $(ROOT) -I . \
+sdk_names:
+	$(SHELL) make_sdk_name_shims.sh
+
+ref_harness: harness.cpp Border_legacy.cpp $(wildcard stub/*.h) ac_abi.h Makefile sdk_names
+	$(CXX) $(CXXFLAGS) -I stub -I $(SDK_NAMES) -I $(ROOT) -I . \
 		-DBORDER_REF_BASELINE_SHA='"$(BASELINE_SHA)"' \
 		-DBORDER_REF_SOURCE_SHA256='"$(LEGACY_SHA256)"' \
 		-o $@ harness.cpp
@@ -35,14 +41,14 @@ ref_harness: harness.cpp Border_legacy.cpp $(wildcard ae_stub/*.h) ac_abi.h Make
 libborder_ref.a: harness.o ffi.o
 	ar rcs $@ harness.o ffi.o
 
-harness.o: harness.cpp Border_legacy.cpp $(wildcard ae_stub/*.h) ac_abi.h Makefile
-	$(CXX) $(CXXFLAGS) -I ae_stub -I $(ROOT) -I . \
+harness.o: harness.cpp Border_legacy.cpp $(wildcard stub/*.h) ac_abi.h Makefile sdk_names
+	$(CXX) $(CXXFLAGS) -I stub -I $(SDK_NAMES) -I $(ROOT) -I . \
 		-DBORDER_REF_BASELINE_SHA='"$(BASELINE_SHA)"' \
 		-DBORDER_REF_SOURCE_SHA256='"$(LEGACY_SHA256)"' \
 		-c -o $@ harness.cpp
 
-ffi.o: ffi.cpp ac_abi.h harness.cpp Makefile
-	$(CXX) $(CXXFLAGS) -I ae_stub -I $(ROOT) -I . -c -o $@ ffi.cpp
+ffi.o: ffi.cpp ac_abi.h harness.cpp Makefile sdk_names
+	$(CXX) $(CXXFLAGS) -I stub -I $(SDK_NAMES) -I $(ROOT) -I . -c -o $@ ffi.cpp
 
 golden: ref_harness
 	./ref_harness golden $(GOLDEN_DIR)
@@ -53,4 +59,4 @@ contract: ref_harness
 clean:
 	rm -f ref_harness libborder_ref.a harness.o ffi.o
 
-.PHONY: all golden contract clean
+.PHONY: all golden contract clean sdk_names

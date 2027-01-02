@@ -29,7 +29,7 @@ Restart After Effects, apply **Border** to a test composition, verify output
 and parameter behavior, and record the host version. A successful build or
 bundle verification is **not** evidence that the host works.
 
-- `mise run generate`: rebuild the generated Xcode project from `project.yml`.
+- `mise run generate`: rebuild the generated Xcode project from `.config/project.yml`.
 - `mise run build-release`: build both arm64 and x86_64.
 - `mise run verify-release`: inspect the Release bundle.
 - `mise run uninstall`: move the installed bundle to a timestamped backup.

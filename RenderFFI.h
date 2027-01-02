@@ -3,12 +3,12 @@
 
     Canonical layout declaration shared by:
       - the C++ host layer (Border.cpp),
-      - the Rust FFI crate (core/render-ffi/src/lib.rs, #[repr(C)] mirror),
+      - the Rust FFI crate (crates/render-ffi/src/lib.rs, #[repr(C)] mirror),
       - the ref harness (ref/ac_abi.h includes this file).
 
     Depth codes (logical 4ch premultiplied, AE native ARGB memory order,
     alpha first): 8 = u8x4, 16 = u16x4 (AE 0..32768 channel scale), 32 = f32x4.
-    Layout is cross-checked at runtime by core/render-ffi/tests/golden_ffi.rs
+    Layout is cross-checked at runtime by crates/render-ffi/tests/golden_ffi.rs
     (Rust core vs verbatim old kernel, both driven through this ABI).
 */
 #ifndef BORDER_RENDER_FFI_H
@@ -66,7 +66,7 @@ enum {
     AcStatus_Internal = 9,
 };
 
-/* Frame-unit render entry implemented by core/render-ffi (Rust staticlib).
+/* Frame-unit render entry implemented by crates/render-ffi (Rust staticlib).
  * `err`, when non-null, receives the same status as the return value. */
 int border_render_frame(const AcBorderParams* params,
                         const AcBuffer* input,

@@ -3,7 +3,7 @@
     Extracted from commit bc13272c7bc5f01901e21f70a5b6621cb35cfbaa
     (identical content at origin/1 head c0a87b371530650ca24d880c4a6ec2f24c088c6c at Issue #4 start).
     DO NOT EDIT: the ref harness compiles this file unmodified against the
-    minimal AE type stubs in ref/ae_stub/ (see ref/ae_stub/README.md for the
+    minimal AE type stubs in ref/stub/ (see ref/stub.md for the
     list of stubbed suite calls). The live host layer at the repo root is
     migrated to the Rust core in Issue #4; this copy preserves the old
     kernel verbatim for golden-value generation and benchmarking.

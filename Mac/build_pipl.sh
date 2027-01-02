@@ -127,7 +127,7 @@ fi
 # Verify the resource contains expected content
 echo ""
 echo "Verifying PiPL content..."
-PIPL_STRINGS=$(strings "$PIPL_OUTPUT" 2>/dev/null || true)
+PIPL_STRINGS=$(strings "$PIPL_OUTPUT" 2>/dev/null) || PIPL_STRINGS=""
 echo "PiPL strings content:"
 echo "$PIPL_STRINGS"
 

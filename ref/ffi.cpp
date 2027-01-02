@@ -3,7 +3,7 @@
 
     The Rust criterion bench calls ref_border_render_frame through this ABI so
     the old kernel and the Rust core are measured through identical C-ABI
-    entry points. Layout is shared with core/render-ffi via ref/ac_abi.h.
+    entry points. Layout is shared with crates/render-ffi via ref/ac_abi.h.
 */
 #include "ac_abi.h"
 

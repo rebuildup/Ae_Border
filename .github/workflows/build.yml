@@ -9,10 +9,15 @@ on:
     branches: [ main, master, develop ]
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   preflight:
     name: Preflight
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       should_build: ${{ steps.check.outputs.should_build }}
     steps:
@@ -46,6 +51,7 @@ jobs:
             sdk_file: AfterEffectsSDK_25.6_61_win.zip
     
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
 
     steps:
       - name: Checkout repository
@@ -315,7 +321,7 @@ jobs:
           
           mkdir -p "$SDK_ROOT/Template"
           echo "SDK_ROOT=$SDK_ROOT" >> $GITHUB_ENV
-          rm -f ../../AE_SDK.zip 2>/dev/null || true
+          rm -f ../../AE_SDK.zip 2>/dev/null
           set -e
 
       - name: Extract and Setup SDK (Windows)
@@ -577,7 +583,7 @@ jobs:
           if [ $BUILD_EXIT_CODE -ne 0 ]; then
             echo "::error::xcodebuild failed with exit code $BUILD_EXIT_CODE"
             echo "Last 100 lines of build log:"
-            tail -100 "$BUILD_LOG" || true
+            tail -100 "$BUILD_LOG"
             echo "Full build log saved to: $BUILD_LOG"
             exit 1
           fi
@@ -605,7 +611,7 @@ jobs:
 
             echo "=== Verifying Plugin Bundle Structure ==="
             echo "Plugin path: $PLUGIN_PATH"
-            ls -laR "$PLUGIN_PATH" || true
+            ls -laR "$PLUGIN_PATH"
             
             BINARY_PATH="$PLUGIN_PATH/Contents/MacOS/Border"
             RSRC_PATH="$PLUGIN_PATH/Contents/Resources/Border.rsrc"
@@ -627,18 +633,19 @@ jobs:
             
             # Verify binary architectures
             echo "Binary architectures:"
-            file "$BINARY_PATH" || true
-            lipo -info "$BINARY_PATH" || true
+            file "$BINARY_PATH"
+            lipo -info "$BINARY_PATH"
             
             # Verify exported symbols
             echo "Verifying exported entry points..."
             echo "All exported symbols:"
-            nm -gU "$BINARY_PATH" | head -20 || true
+            nm -gU "$BINARY_PATH" > "$RUNNER_TEMP/exports.txt"
+            head -20 "$RUNNER_TEMP/exports.txt"
             
             nm -gU "$BINARY_PATH" | grep -q " _EffectMain$" || {
               echo "::error::EffectMain not exported"
               echo "Available exports containing 'Effect' or 'Main':"
-              nm -gU "$BINARY_PATH" | grep -iE "(effect|main)" || true
+              nm -gU "$BINARY_PATH" | grep -iE "(effect|main)" || echo "(no exports matching effect|main)"
               exit 1
             }
             nm -gU "$BINARY_PATH" | grep -q " _PluginDataEntryFunction2$" || {
@@ -660,7 +667,7 @@ jobs:
             else
               echo "::error::PiPL resource does not contain 'EffectMain' entry point"
               echo "PiPL resource content:"
-              strings "$RSRC_PATH" || true
+              strings "$RSRC_PATH"
               exit 1
             fi
 
@@ -679,9 +686,11 @@ jobs:
           else
             echo "::error::Build artifact not found"
             echo "Build directory contents:"
-            find build -type f -o -type d | head -30 || true
+            find build -type f -o -type d > "$RUNNER_TEMP/find_build.txt"
+            head -30 "$RUNNER_TEMP/find_build.txt"
             echo "Searching for any .plugin files:"
-            find . -name "*.plugin" -o -name "*.o" | head -20 || true
+            find . -name "*.plugin" -o -name "*.o" > "$RUNNER_TEMP/find_plugins.txt"
+            head -20 "$RUNNER_TEMP/find_plugins.txt"
             exit 1
           fi
           
@@ -828,8 +837,8 @@ jobs:
           
           # Verify identity is available
           echo "Verifying available signing identities..."
-          security find-identity -v -p codesigning "$KEYCHAIN_PATH" || true
-          security find-identity -v -p codesigning || true
+          security find-identity -v -p codesigning "$KEYCHAIN_PATH" || echo "::notice::find-identity returned non-zero for KEYCHAIN_PATH"
+          security find-identity -v -p codesigning || echo "::notice::find-identity returned non-zero"
           
           # Check if our identity is available
           if ! security find-identity -v -p codesigning | grep -q "$MACOS_CODESIGN_IDENTITY"; then
@@ -902,7 +911,7 @@ jobs:
               echo "::notice::The plugin is notarized and will be verified online by macOS"
             else
               echo "Verifying notarization..."
-              xcrun stapler validate "$PLUGIN_ARTIFACT_PATH" || true
+              xcrun stapler validate "$PLUGIN_ARTIFACT_PATH" || echo "::notice::stapler validate reported a problem; stapling is unsupported for .plugin bundles"
             fi
             
             echo "✓ Notarization completed successfully"

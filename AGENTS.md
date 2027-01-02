@@ -9,15 +9,15 @@
 ## 正本 (source of truth)
 
 - 正本は GitHub（rebuildup/Ae_Border）。released state = 既定ブランチ `master`。
-- active release branch: `release-1-1-0`（target version 1.1.0 = 現行version 1.0.0.2 の次のminor。命名根拠は `docs/adr/0001-aude-skills-adoption.md`）。
-- 仕様・決定・障害・検証証跡は Issue/PR に残す。製品版の恒久文書は `docs/spec/` と `docs/adr/`。
+- active release branch: `release-1-1-0`（target version 1.1.0 = 現行version 1.0.0.2 の次のminor。命名根拠は `docs/adr/ADR-0001-aude-skills-adoption.md`）。
+- 仕様・決定・障害・検証証跡は Issue/PR に残す。製品版の恒久文書は `docs/`（決定記録は `docs/adr/`）。
 
 ## bootstrap
 
 ```sh
 mise install
 mise run skills-bootstrap   # bunx skills install --frozen-lockfile（skills-lock.json から復元）
-mise run test:core          # SDK 不要の Rust コア試験（core/ は Issue #4 で追加）
+mise run test:core          # SDK 不要の Rust コア試験（crates/ は Issue #4 で追加）
 ```
 
 ## 作業開始の流れ
@@ -30,7 +30,7 @@ mise run test:core          # SDK 不要の Rust コア試験（core/ は Issue 
 
 - 実 AE 検証は **ae-a8n 経由のみ**を認定する。未認定経路・fallback で「実機確認済」と主張しない。
 - aexlo（ホスト外ロード・描画）は CI（windows-latest / macos-26 arm64）で実行する設計。ローカル Linux では稼働不可。
-- NOT_RUN は成功扱いにしない。検証入口・対象・失敗分類・NOT_RUN 基準は `docs/adr/0003-verification-plan.md` と `verify/`。
+- NOT_RUN は成功扱いにしない。検証入口・対象・失敗分類・NOT_RUN 基準は `docs/adr/ADR-0003-verification-plan.md` と `verify/`。
 
 ## Skill routing
 
