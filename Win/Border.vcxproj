@@ -97,7 +97,7 @@
   </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <PreBuildEvent>
-      <Command>cargo build --release --manifest-path ..\core\Cargo.toml -p render-ffi</Command>
+      <Command>cargo build --release --manifest-path ..\crates\Cargo.toml -p render-ffi</Command>
       <Message>Build the Rust render core (crates/render-ffi staticlib)</Message>
     </PreBuildEvent>
     <Midl>
@@ -149,8 +149,8 @@
       <RandomizedBaseAddress>false</RandomizedBaseAddress>
       <DataExecutionPrevention>
       </DataExecutionPrevention>
-      <AdditionalDependencies>render_ffi.lib;delayimp.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>..\core\target\release;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>render_ffi.lib;delayimp.lib;ws2_32.lib;ntdll.lib;userenv.lib;OneCoreUAP.lib;bcrypt.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>..\crates\target\release;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
       <ImportLibrary>$(IntDir)/$(TargetName).lib</ImportLibrary>
       <TargetMachine>MachineX64</TargetMachine>
     </Link>
@@ -160,7 +160,7 @@
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <PreBuildEvent>
-      <Command>cargo build --release --manifest-path ..\core\Cargo.toml -p render-ffi</Command>
+      <Command>cargo build --release --manifest-path ..\crates\Cargo.toml -p render-ffi</Command>
       <Message>Build the Rust render core (crates/render-ffi staticlib)</Message>
     </PreBuildEvent>
     <Midl>
@@ -213,8 +213,8 @@
       <RandomizedBaseAddress>true</RandomizedBaseAddress>
       <DataExecutionPrevention>
       </DataExecutionPrevention>
-      <AdditionalDependencies>render_ffi.lib;delayimp.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>..\core\target\release;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>render_ffi.lib;delayimp.lib;ws2_32.lib;ntdll.lib;userenv.lib;OneCoreUAP.lib;bcrypt.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>..\crates\target\release;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
       <ImportLibrary>$(IntDir)/$(TargetName).lib</ImportLibrary>
       <TargetMachine>MachineX64</TargetMachine>
     </Link>
